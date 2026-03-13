@@ -34,7 +34,7 @@ export default function SignupPage() {
             <h2 className="text-2xl font-bold text-gray-900 leading-tight">Create an account</h2>
           </div>
           <img
-            src="/logo.jpg"
+            src="/logo.png"
             alt="Red Bull Logo"
             className="w-24 h-24 object-contain"
           />

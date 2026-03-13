@@ -31,7 +31,7 @@ export default function LoginPage() {
             <h2 className="text-2xl font-bold text-gray-900 leading-tight">Welcome to login</h2>
           </div>
           <img
-            src="/logo.jpg"
+            src="/logo.png"
             alt="Red Bull Logo"
             className="w-24 h-24 object-contain"
           />
