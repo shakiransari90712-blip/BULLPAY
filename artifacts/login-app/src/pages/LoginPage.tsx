@@ -33,7 +33,7 @@ export default function LoginPage() {
           <img
             src="/logo.png"
             alt="Red Bull Logo"
-            className="w-28 h-28 object-contain"
+            style={{ width: 120, height: 120, objectFit: "contain" }}
           />
         </div>
       </div>
