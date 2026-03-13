@@ -36,7 +36,7 @@ export default function SignupPage() {
           <img
             src="/logo.png"
             alt="Red Bull Logo"
-            className="w-24 h-24 object-contain"
+            className="w-16 h-16 object-contain"
           />
         </div>
       </div>
