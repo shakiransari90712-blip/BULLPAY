@@ -16,18 +16,18 @@ export default function TransactionPage() {
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f2f2f2" }}>
       <div
-        className="w-full px-5 pt-10 pb-16 relative overflow-hidden"
+        className="w-full px-5 pt-10 pb-20 relative"
         style={{ backgroundColor: "#cc0000" }}
       >
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white leading-tight">Hello!</h1>
-            <p className="text-white text-sm mt-1 opacity-90">hello,kiranmishra69</p>
+        <div className="flex items-end justify-between">
+          <div className="relative z-10 pb-2">
+            <h1 className="text-4xl font-bold text-white leading-tight">Hello!</h1>
+            <p className="text-white text-lg mt-1 opacity-90">hello,kiranmishra69</p>
           </div>
           <img
-            src="/logo.png"
-            alt="Red Bull Logo"
-            style={{ width: 130, height: "auto" }}
+            src="/coinbag.png"
+            alt="Coin Bag"
+            style={{ width: 200, height: "auto", marginBottom: -32, marginRight: -10, marginTop: -40 }}
           />
         </div>
       </div>
