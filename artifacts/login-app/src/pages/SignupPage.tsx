@@ -105,6 +105,17 @@ export default function SignupPage() {
         </div>
 
         <button
+          onClick={() => {
+            if (
+              username.trim() &&
+              email.trim() &&
+              password.trim() &&
+              confirmPassword.trim() &&
+              password === confirmPassword
+            ) {
+              setLocation("/dashboard");
+            }
+          }}
           className="w-full py-4 rounded-2xl text-white font-semibold text-lg"
           style={{ backgroundColor: "#cc0000" }}
         >
