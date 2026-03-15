@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Search, Calendar, FileText, ArrowLeftRight, User } from "lucide-react";
 
 const TABS = [
@@ -13,6 +14,7 @@ const TABS = [
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState("All Orders");
   const [searchValue, setSearchValue] = useState("");
+  const [, setLocation] = useLocation();
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f2f2f2" }}>
@@ -85,7 +87,10 @@ export default function DashboardPage() {
           <span className="text-xs font-medium" style={{ color: "#cc0000" }}>order</span>
         </button>
 
-        <button className="flex flex-col items-center gap-1">
+        <button
+          onClick={() => setLocation("/transaction")}
+          className="flex flex-col items-center gap-1"
+        >
           <ArrowLeftRight className="w-6 h-6 text-gray-400" />
           <span className="text-xs text-gray-400">transaction</span>
         </button>
