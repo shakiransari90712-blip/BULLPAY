@@ -24,12 +24,12 @@ const quickActions = [
 ];
 
 const menuItems = [
-  { label: "Modify", icon: Key },
-  { label: "user.instructions", icon: Info },
-  { label: "Promotion", icon: Users },
-  { label: "Historical Statistics", icon: TrendingUp },
-  { label: "Customer Service", icon: Headphones },
-  { label: "Exit", icon: LogOut },
+  { label: "Modify", icon: Key, path: "/modify" },
+  { label: "user.instructions", icon: Info, path: null },
+  { label: "Promotion", icon: Users, path: null },
+  { label: "Historical Statistics", icon: TrendingUp, path: null },
+  { label: "Customer Service", icon: Headphones, path: null },
+  { label: "Exit", icon: LogOut, path: null },
 ];
 
 export default function MinePage() {
@@ -91,9 +91,10 @@ export default function MinePage() {
           className="mt-3 w-full bg-white rounded-2xl overflow-hidden"
           style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}
         >
-          {menuItems.map(({ label, icon: Icon }, index) => (
+          {menuItems.map(({ label, icon: Icon, path }, index) => (
             <button
               key={label}
+              onClick={() => path && setLocation(path)}
               className="w-full flex items-center justify-between px-5 py-4 text-left"
               style={{
                 borderBottom: index < menuItems.length - 1 ? "1px solid #f3f4f6" : "none",

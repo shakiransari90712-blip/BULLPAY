@@ -10,6 +10,7 @@ import TransactionPage from "@/pages/TransactionPage";
 import MinePage from "@/pages/MinePage";
 import RechargePage from "@/pages/RechargePage";
 import ActivityPage from "@/pages/ActivityPage";
+import ModifyPage from "@/pages/ModifyPage";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/mine" component={MinePage} />
       <Route path="/recharge" component={RechargePage} />
       <Route path="/activity" component={ActivityPage} />
+      <Route path="/modify" component={ModifyPage} />
       <Route component={NotFound} />
     </Switch>
   );
