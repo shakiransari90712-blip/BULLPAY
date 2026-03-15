@@ -27,7 +27,7 @@ export default function TransactionPage() {
           <img
             src="/logo.png"
             alt="Red Bull Logo"
-            style={{ width: 110, height: 110, objectFit: "contain", filter: "brightness(0) invert(1)", opacity: 0.9 }}
+            style={{ width: 130, height: "auto" }}
           />
         </div>
       </div>
