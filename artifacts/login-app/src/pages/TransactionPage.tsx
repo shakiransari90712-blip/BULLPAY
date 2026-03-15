@@ -98,7 +98,10 @@ export default function TransactionPage() {
           <span className="text-xs font-medium" style={{ color: "#cc0000" }}>transaction</span>
         </button>
 
-        <button className="flex flex-col items-center gap-1">
+        <button
+          onClick={() => setLocation("/mine")}
+          className="flex flex-col items-center gap-1"
+        >
           <User className="w-6 h-6 text-gray-400" />
           <span className="text-xs text-gray-400">mine</span>
         </button>
