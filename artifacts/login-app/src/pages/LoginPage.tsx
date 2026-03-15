@@ -71,6 +71,7 @@ export default function LoginPage() {
         </div>
 
         <button
+          onClick={() => setLocation("/dashboard")}
           className="w-full py-4 rounded-2xl text-white font-semibold text-lg"
           style={{ backgroundColor: "#cc0000" }}
         >
