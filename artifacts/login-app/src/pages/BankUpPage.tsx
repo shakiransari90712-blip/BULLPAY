@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ChevronLeft, Search, ChevronRight, Camera } from "lucide-react";
+import { ChevronLeft, Search, ChevronRight } from "lucide-react";
 
 type PaymentType = "India Card" | "UPI" | "Business Account";
 
@@ -103,17 +103,29 @@ export default function BankUpPage() {
 
               {paymentType === "UPI" ? (
                 /* UPI fields */
-                <div className="px-5 py-4" style={{ borderBottom: "1px solid #f3f4f6" }}>
-                  <div className="flex items-center gap-1 mb-3">
-                    <span className="text-red-600 text-xs">*</span>
-                    <span className="text-sm text-gray-800">Receiving Code</span>
-                  </div>
-                  <div
-                    className="w-16 h-16 rounded-lg flex items-center justify-center"
-                    style={{ backgroundColor: "#e5e7eb" }}
-                  >
-                    <Camera className="w-8 h-8 text-gray-400" />
-                  </div>
+                <div>
+                  {[
+                    { key: "upiId", label: "UPI ID", placeholder: "Enter UPI ID" },
+                    { key: "receiverName", label: "Receiver Name", placeholder: "Enter Receiver Name" },
+                  ].map(({ key, label, placeholder }) => (
+                    <div
+                      key={key}
+                      className="flex items-center px-5 py-4"
+                      style={{ borderBottom: "1px solid #f3f4f6" }}
+                    >
+                      <div className="w-32 flex-shrink-0">
+                        <span className="text-red-600 text-xs mr-0.5">*</span>
+                        <span className="text-sm text-gray-800">{label}</span>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder={placeholder}
+                        value={formValues[key] || ""}
+                        onChange={(e) => handleFieldChange(key, e.target.value)}
+                        className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
+                      />
+                    </div>
+                  ))}
                 </div>
               ) : (
                 /* India Card / Business Account fields */
