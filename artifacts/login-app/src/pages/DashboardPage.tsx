@@ -23,7 +23,7 @@ export default function DashboardPage() {
             style={{ backgroundColor: "rgba(255,255,255,0.85)", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}
           >
             <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center"
+              className="w-9 h-9 rounded-full flex items-center justify-center"
               style={{ backgroundColor: "#22c55e" }}
             >
               <span className="text-white font-bold text-sm">₮</span>
