@@ -18,7 +18,7 @@ import {
 
 const quickActions = [
   { label: "Recharge", icon: Coins, bg: "#2563eb", path: "/recharge" },
-  { label: "Activity", icon: Gift, bg: "#f97316", path: null },
+  { label: "Activity", icon: Gift, bg: "#f97316", path: "/activity" },
   { label: "Bank Up", icon: CreditCard, bg: "#16a34a", path: null },
   { label: "Bill", icon: ReceiptText, bg: "#ef4444", path: null },
 ];
