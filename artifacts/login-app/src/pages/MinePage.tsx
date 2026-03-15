@@ -17,10 +17,10 @@ import {
 } from "lucide-react";
 
 const quickActions = [
-  { label: "Recharge", icon: Coins, bg: "#2563eb" },
-  { label: "Activity", icon: Gift, bg: "#f97316" },
-  { label: "Bank Up", icon: CreditCard, bg: "#16a34a" },
-  { label: "Bill", icon: ReceiptText, bg: "#ef4444" },
+  { label: "Recharge", icon: Coins, bg: "#2563eb", path: "/recharge" },
+  { label: "Activity", icon: Gift, bg: "#f97316", path: null },
+  { label: "Bank Up", icon: CreditCard, bg: "#16a34a", path: null },
+  { label: "Bill", icon: ReceiptText, bg: "#ef4444", path: null },
 ];
 
 const menuItems = [
@@ -69,8 +69,12 @@ export default function MinePage() {
           style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.08)" }}
         >
           <div className="flex items-center justify-around">
-            {quickActions.map(({ label, icon: Icon, bg }) => (
-              <button key={label} className="flex flex-col items-center gap-2">
+            {quickActions.map(({ label, icon: Icon, bg, path }) => (
+              <button
+                key={label}
+                onClick={() => path && setLocation(path)}
+                className="flex flex-col items-center gap-2"
+              >
                 <div
                   className="rounded-full flex items-center justify-center"
                   style={{ width: 56, height: 56, backgroundColor: bg }}
