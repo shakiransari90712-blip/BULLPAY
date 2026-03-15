@@ -13,6 +13,7 @@ import ActivityPage from "@/pages/ActivityPage";
 import ModifyPage from "@/pages/ModifyPage";
 import InstructionsPage from "@/pages/InstructionsPage";
 import HistoricalStatisticsPage from "@/pages/HistoricalStatisticsPage";
+import BillPage from "@/pages/BillPage";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/modify" component={ModifyPage} />
       <Route path="/instructions" component={InstructionsPage} />
       <Route path="/historical-statistics" component={HistoricalStatisticsPage} />
+      <Route path="/bill" component={BillPage} />
       <Route component={NotFound} />
     </Switch>
   );
