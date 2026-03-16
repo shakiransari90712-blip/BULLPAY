@@ -28,7 +28,7 @@ const quickActions = [
 const menuItems = [
   { label: "Modify", icon: Key, path: "/modify" },
   { label: "user.instructions", icon: Info, path: "/instructions" },
-  { label: "Promotion", icon: Users, path: null },
+  { label: "Promotion", icon: Users, path: "/promotion" },
   { label: "Historical Statistics", icon: TrendingUp, path: "/historical-statistics" },
   { label: "Customer Service", icon: Headphones, path: null },
   { label: "Exit", icon: LogOut, path: null },

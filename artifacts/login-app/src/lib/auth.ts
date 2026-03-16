@@ -1,8 +1,19 @@
+export interface TransactionRecord {
+  type: "referral_commission" | "order" | "recharge";
+  fromUser?: string;
+  amount: number;
+  time: string;
+  description: string;
+}
+
 export interface UserAccount {
   username: string;
   email: string;
   password: string;
   inviteCode: string;
+  referralCode: string;
+  referredBy: string;
+  referrals: string[];
   createdTime: string;
   balance: number;
   todayOrders: number;
@@ -12,7 +23,7 @@ export interface UserAccount {
   todayCommission: number;
   totalCommission: number;
   orders: unknown[];
-  transactions: unknown[];
+  transactions: TransactionRecord[];
 }
 
 const USERS_KEY = "rb_users";
@@ -30,8 +41,23 @@ function saveUsers(users: UserAccount[]) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
+function generateReferralCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  do {
+    code = Array.from({ length: 5 }, () =>
+      chars[Math.floor(Math.random() * chars.length)]
+    ).join("");
+  } while (getUsers().some((u) => u.referralCode === code));
+  return code;
+}
+
 export function getUser(username: string): UserAccount | null {
   return getUsers().find((u) => u.username === username) ?? null;
+}
+
+export function getUserByReferralCode(code: string): UserAccount | null {
+  return getUsers().find((u) => u.referralCode === code) ?? null;
 }
 
 export function usernameExists(username: string): boolean {
@@ -49,11 +75,17 @@ export function registerUser(
   if (usernameExists(username)) {
     return { success: false, error: "Username already exists" };
   }
+
+  const referralCode = generateReferralCode();
+
   const newUser: UserAccount = {
     username,
     email,
     password,
     inviteCode,
+    referralCode,
+    referredBy: "",
+    referrals: [],
     createdTime: new Date().toISOString(),
     balance: 0,
     todayOrders: 0,
@@ -65,7 +97,21 @@ export function registerUser(
     orders: [],
     transactions: [],
   };
+
   const users = getUsers();
+
+  // Link referrer if invite code matches a referral code
+  if (inviteCode) {
+    const referrerIdx = users.findIndex((u) => u.referralCode === inviteCode);
+    if (referrerIdx !== -1) {
+      newUser.referredBy = inviteCode;
+      users[referrerIdx].referrals = [
+        ...(users[referrerIdx].referrals || []),
+        username,
+      ];
+    }
+  }
+
   users.push(newUser);
   saveUsers(users);
   return { success: true };
@@ -100,4 +146,48 @@ export function updateUser(username: string, updates: Partial<UserAccount>) {
     users[idx] = { ...users[idx], ...updates };
     saveUsers(users);
   }
+}
+
+/**
+ * Call this after a referred user completes an order.
+ * Only applies commission for the first 10 deals.
+ */
+export function applyReferralCommission(
+  referredUsername: string,
+  orderAmount: number
+) {
+  const users = getUsers();
+  const referredUser = users.find((u) => u.username === referredUsername);
+  if (!referredUser || !referredUser.referredBy) return;
+
+  // Only first 10 deals
+  if (referredUser.totalOrders > 10) return;
+
+  const referrerIdx = users.findIndex(
+    (u) => u.referralCode === referredUser.referredBy
+  );
+  if (referrerIdx === -1) return;
+
+  const commission = parseFloat((orderAmount * 0.0005).toFixed(4));
+  const now = new Date().toISOString();
+
+  const txn: TransactionRecord = {
+    type: "referral_commission",
+    fromUser: referredUsername,
+    amount: commission,
+    time: now,
+    description: `Referral Commission from ${referredUsername}`,
+  };
+
+  users[referrerIdx].balance = (users[referrerIdx].balance || 0) + commission;
+  users[referrerIdx].totalCommission =
+    (users[referrerIdx].totalCommission || 0) + commission;
+  users[referrerIdx].todayCommission =
+    (users[referrerIdx].todayCommission || 0) + commission;
+  users[referrerIdx].transactions = [
+    ...(users[referrerIdx].transactions || []),
+    txn,
+  ];
+
+  saveUsers(users);
 }
