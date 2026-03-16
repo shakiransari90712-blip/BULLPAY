@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import {
   FileText,
@@ -34,6 +35,12 @@ const menuItems = [
 
 export default function MinePage() {
   const [, setLocation] = useLocation();
+  const [showExitModal, setShowExitModal] = useState(false);
+
+  const handleExit = () => {
+    localStorage.clear();
+    setLocation("/");
+  };
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f2f2f2" }}>
@@ -94,7 +101,10 @@ export default function MinePage() {
           {menuItems.map(({ label, icon: Icon, path }, index) => (
             <button
               key={label}
-              onClick={() => path && setLocation(path)}
+              onClick={() => {
+                if (label === "Exit") { setShowExitModal(true); return; }
+                if (path) setLocation(path);
+              }}
               className="w-full flex items-center justify-between px-5 py-4 text-left"
               style={{
                 borderBottom: index < menuItems.length - 1 ? "1px solid #f3f4f6" : "none",
@@ -109,6 +119,38 @@ export default function MinePage() {
           ))}
         </div>
       </div>
+
+      {showExitModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+        >
+          <div className="bg-white rounded-2xl overflow-hidden w-72">
+            <div className="px-6 pt-6 pb-4 text-center">
+              <p className="text-base font-semibold text-gray-900">Confirm Exit?</p>
+              <p className="mt-1 text-xs font-medium" style={{ color: "#e60000" }}>
+                You will be logout from account
+              </p>
+            </div>
+            <div className="flex" style={{ borderTop: "1px solid #f3f4f6" }}>
+              <button
+                className="flex-1 py-4 text-sm font-semibold text-gray-800 text-center"
+                style={{ borderRight: "1px solid #f3f4f6" }}
+                onClick={() => setShowExitModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="flex-1 py-4 text-sm font-semibold text-center"
+                style={{ color: "#2563eb" }}
+                onClick={handleExit}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div
         className="fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white pt-2 pb-4"
