@@ -17,15 +17,59 @@ const CARD_FIELDS = [
   { key: "postalCode", label: "Postal Code", placeholder: "Enter Postal Code" },
 ];
 
+interface SavedCard {
+  receiverName: string;
+  receiverAccount: string;
+  ifsc: string;
+  receiveType: PaymentType;
+  creationTime: string;
+}
+
+function formatDateTime(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 export default function BankUpPage() {
   const [, setLocation] = useLocation();
   const [showModal, setShowModal] = useState(false);
   const [paymentType, setPaymentType] = useState<PaymentType>("India Card");
   const [showTypeSheet, setShowTypeSheet] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const handleFieldChange = (key: string, val: string) => {
     setFormValues((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const handleConfirm = () => {
+    if (paymentType === "UPI") {
+      if (!formValues.upiId || !formValues.receiverName) return;
+      setSavedCard({
+        receiverName: formValues.receiverName,
+        receiverAccount: formValues.upiId,
+        ifsc: "N/A",
+        receiveType: "UPI",
+        creationTime: formatDateTime(new Date()),
+      });
+    } else {
+      if (!formValues.receiverName || !formValues.receiverAccount) return;
+      setSavedCard({
+        receiverName: formValues.receiverName,
+        receiverAccount: formValues.receiverAccount,
+        ifsc: formValues.ifsc || "",
+        receiveType: paymentType,
+        creationTime: formatDateTime(new Date()),
+      });
+    }
+    setFormValues({});
+    setShowModal(false);
+  };
+
+  const handleDelete = () => {
+    setSavedCard(null);
+    setShowDeleteModal(false);
   };
 
   return (
@@ -59,7 +103,47 @@ export default function BankUpPage() {
         </button>
       </div>
 
-      {/* Empty main area */}
+      {/* Saved card */}
+      {savedCard && (
+        <div className="px-4 pt-3">
+          <div
+            className="bg-white rounded-2xl px-5 py-5"
+            style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.07)" }}
+          >
+            <div className="flex flex-col gap-3 mb-5">
+              {[
+                { label: "Receiver Name", value: savedCard.receiverName },
+                { label: "Receiver Account", value: savedCard.receiverAccount },
+                { label: "IFSC Code", value: savedCard.ifsc },
+                { label: "Receive Type", value: savedCard.receiveType },
+                { label: "Creation Time", value: savedCard.creationTime },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex items-center gap-2">
+                  <span className="text-sm text-gray-600 flex-shrink-0">{label}：</span>
+                  <span className="text-sm font-semibold text-gray-900">{value}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteModal(true)}
+                className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
+                style={{ backgroundColor: "#e60000" }}
+              >
+                Delete Bank Card
+              </button>
+              <button
+                className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
+                style={{ backgroundColor: "#f97316" }}
+              >
+                Create Order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1" />
 
       {/* Add button */}
@@ -73,7 +157,7 @@ export default function BankUpPage() {
         </button>
       </div>
 
-      {/* Modal overlay */}
+      {/* Add modal */}
       {showModal && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center"
@@ -84,17 +168,15 @@ export default function BankUpPage() {
             style={{ maxHeight: "85vh" }}
           >
             <div className="overflow-y-auto" style={{ maxHeight: "85vh" }}>
-              {/* Payment type selector row */}
+              {/* Payment type row */}
               <button
                 className="w-full flex items-center px-5 py-4"
                 style={{ borderBottom: "1px solid #f3f4f6" }}
                 onClick={() => setShowTypeSheet(true)}
               >
                 <div className="flex-1 text-left">
-                  <span className="text-sm text-gray-800 leading-tight">
-                    Select Payment{"\n"}
-                    <span className="block">Type</span>
-                  </span>
+                  <span className="text-sm text-gray-800">Select Payment</span>
+                  <span className="block text-sm text-gray-800">Type</span>
                   <span className="text-red-700 text-xs">*</span>
                 </div>
                 <span className="text-sm text-gray-500 mr-2">{paymentType}</span>
@@ -102,7 +184,6 @@ export default function BankUpPage() {
               </button>
 
               {paymentType === "UPI" ? (
-                /* UPI fields */
                 <div>
                   {[
                     { key: "upiId", label: "UPI ID", placeholder: "Enter UPI ID" },
@@ -128,7 +209,6 @@ export default function BankUpPage() {
                   ))}
                 </div>
               ) : (
-                /* India Card / Business Account fields */
                 <div>
                   {CARD_FIELDS.map(({ key, label, placeholder }) => (
                     <div
@@ -152,16 +232,16 @@ export default function BankUpPage() {
                 </div>
               )}
 
-              {/* Buttons */}
               <div className="flex gap-3 px-5 py-5">
                 <button
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { setShowModal(false); setFormValues({}); }}
                   className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                   style={{ backgroundColor: "#e60000" }}
                 >
                   Cancel
                 </button>
                 <button
+                  onClick={handleConfirm}
                   className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                   style={{ backgroundColor: "#f4a0a0" }}
                 >
@@ -189,10 +269,7 @@ export default function BankUpPage() {
                 key={type}
                 className="w-full py-4 text-center text-base text-gray-800"
                 style={{ borderBottom: "1px solid #f3f4f6" }}
-                onClick={() => {
-                  setPaymentType(type);
-                  setShowTypeSheet(false);
-                }}
+                onClick={() => { setPaymentType(type); setShowTypeSheet(false); }}
               >
                 {type}
               </button>
@@ -203,6 +280,39 @@ export default function BankUpPage() {
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      {showDeleteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+        >
+          <div className="bg-white rounded-2xl overflow-hidden w-72">
+            <div className="px-6 pt-6 pb-4 text-center">
+              <p className="text-base font-semibold text-gray-900">Confirm Delete?</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Are you sure you want to delete this bank card?
+              </p>
+            </div>
+            <div className="flex" style={{ borderTop: "1px solid #f3f4f6" }}>
+              <button
+                className="flex-1 py-4 text-sm font-semibold text-gray-800 text-center"
+                style={{ borderRight: "1px solid #f3f4f6" }}
+                onClick={() => setShowDeleteModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="flex-1 py-4 text-sm font-semibold text-center"
+                style={{ color: "#2563eb" }}
+                onClick={handleDelete}
+              >
+                OK
+              </button>
+            </div>
           </div>
         </div>
       )}
