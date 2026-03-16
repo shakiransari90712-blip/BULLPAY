@@ -32,7 +32,7 @@ export default function TransactionPage() {
         </div>
       </div>
 
-      <div className="px-4 -mt-8 z-10 relative">
+      <div className="px-4 -mt-8 z-10 relative" style={{ paddingBottom: 90 }}>
         <div
           className="w-full bg-white rounded-2xl flex divide-x divide-gray-200 overflow-hidden"
           style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.08)" }}
