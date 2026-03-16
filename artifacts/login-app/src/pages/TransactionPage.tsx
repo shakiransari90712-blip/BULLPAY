@@ -32,7 +32,7 @@ export default function TransactionPage() {
         </div>
       </div>
 
-      <div className="px-4 -mt-8 z-10 relative">
+      <div className="px-4 -mt-8 z-10 relative" style={{ paddingBottom: 80 }}>
         <div
           className="w-full bg-white rounded-2xl flex divide-x divide-gray-200 overflow-hidden"
           style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.08)" }}
@@ -80,8 +80,12 @@ export default function TransactionPage() {
       </div>
 
       <div
-        className="fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white pt-2 pb-4"
-        style={{ borderTop: "1px solid #eeeeee" }}
+        className="fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white"
+        style={{
+          height: 70,
+          boxShadow: "0 -2px 8px rgba(0,0,0,0.08)",
+          zIndex: 1000,
+        }}
       >
         <button
           onClick={() => setLocation("/dashboard")}
