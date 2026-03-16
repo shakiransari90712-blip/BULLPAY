@@ -2,11 +2,14 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Globe } from "lucide-react";
 
+const helperStyle = { color: "#9e9e9e", fontSize: 11, marginTop: 4 };
+
 export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [, setLocation] = useLocation();
@@ -51,6 +54,7 @@ export default function SignupPage() {
             className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
             placeholder=""
           />
+          <p style={helperStyle}>ENTER USERNAME</p>
         </div>
 
         <div className="mb-6">
@@ -62,6 +66,7 @@ export default function SignupPage() {
             className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
             placeholder=""
           />
+          <p style={helperStyle}>ENTER EMAIL</p>
         </div>
 
         <div className="mb-6">
@@ -82,9 +87,10 @@ export default function SignupPage() {
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
+          <p style={helperStyle}>ENTER PASSWORD</p>
         </div>
 
-        <div className="mb-10">
+        <div className="mb-6">
           <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
           <div className="relative">
             <input
@@ -102,6 +108,21 @@ export default function SignupPage() {
               {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
+          <p style={helperStyle}>CONFIRM PASSWORD</p>
+        </div>
+
+        <div className="mb-10">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Invite Code <span className="text-gray-400 font-normal">(optional)</span>
+          </label>
+          <input
+            type="text"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
+            placeholder=""
+          />
+          <p style={helperStyle}>ENTER INVITE CODE</p>
         </div>
 
         <button
