@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { FileText, ArrowLeftRight, User } from "lucide-react";
+import { getSession } from "@/lib/auth";
 
 const stats = [
   { value: "0/0", label: "Today Successful Orders / Today Total Orders" },
@@ -12,6 +13,7 @@ const stats = [
 
 export default function TransactionPage() {
   const [, setLocation] = useLocation();
+  const username = getSession() || "Guest";
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f2f2f2" }}>
@@ -22,7 +24,7 @@ export default function TransactionPage() {
         <div className="flex items-end justify-between">
           <div className="relative z-10 pb-2">
             <h1 className="text-4xl font-bold text-white leading-tight">Hello!</h1>
-            <p className="text-white text-lg mt-1 opacity-90">hello,kiranmishra69</p>
+            <p className="text-white text-lg mt-1 opacity-90">hello,{username}</p>
           </div>
           <img
             src="/coinbag.png"

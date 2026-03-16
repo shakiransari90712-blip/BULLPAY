@@ -1,12 +1,28 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Globe } from "lucide-react";
+import { loginUser } from "@/lib/auth";
 
 export default function LoginPage() {
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
   const [, setLocation] = useLocation();
+
+  const handleLogin = () => {
+    if (!account.trim() || !password) {
+      setError("Please enter username and password");
+      return;
+    }
+    const result = loginUser(account.trim(), password);
+    if (!result.success) {
+      setError(result.error || "Invalid username or password");
+      return;
+    }
+    setError("");
+    setLocation("/dashboard");
+  };
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#ffffff" }}>
@@ -24,17 +40,12 @@ export default function LoginPage() {
             <span className="text-red-600 font-medium">English</span>
           </div>
         </div>
-
         <div className="w-full flex items-center justify-between px-2">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 leading-tight">Hello!</h1>
             <h2 className="text-2xl font-bold text-gray-900 leading-tight">Welcome to login</h2>
           </div>
-          <img
-            src="/logo.png"
-            alt="Red Bull Logo"
-            style={{ width: 120, height: 120, objectFit: "contain" }}
-          />
+          <img src="/logo.png" alt="Red Bull Logo" style={{ width: 120, height: 120, objectFit: "contain" }} />
         </div>
       </div>
 
@@ -44,19 +55,19 @@ export default function LoginPage() {
           <input
             type="text"
             value={account}
-            onChange={(e) => setAccount(e.target.value)}
+            onChange={(e) => { setAccount(e.target.value); setError(""); }}
             className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent placeholder-[#9e9e9e]"
             placeholder="ENTER USERNAME"
           />
         </div>
 
-        <div className="mb-10">
+        <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
               className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8 placeholder-[#9e9e9e]"
               placeholder="ENTER PASSWORD"
             />
@@ -70,17 +81,19 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            if (account.trim() && password.trim()) {
-              setLocation("/dashboard");
-            }
-          }}
-          className="w-full py-4 rounded-2xl text-white font-semibold text-lg"
-          style={{ backgroundColor: "#cc0000" }}
-        >
-          Login
-        </button>
+        {error && (
+          <p className="text-xs mb-4" style={{ color: "#e60000" }}>{error}</p>
+        )}
+
+        <div className="mt-6">
+          <button
+            onClick={handleLogin}
+            className="w-full py-4 rounded-2xl text-white font-semibold text-lg"
+            style={{ backgroundColor: "#cc0000" }}
+          >
+            Login
+          </button>
+        </div>
 
         <div className="mt-3 text-center">
           <button

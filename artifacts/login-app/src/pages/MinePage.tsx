@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { getSession, clearSession } from "@/lib/auth";
 import {
   FileText,
   ArrowLeftRight,
@@ -36,9 +37,10 @@ const menuItems = [
 export default function MinePage() {
   const [, setLocation] = useLocation();
   const [showExitModal, setShowExitModal] = useState(false);
+  const username = getSession() || "Guest";
 
   const handleExit = () => {
-    localStorage.clear();
+    clearSession();
     setLocation("/");
   };
 
@@ -57,7 +59,7 @@ export default function MinePage() {
               <User className="w-10 h-10" style={{ color: "#1d4ed8" }} />
             </div>
             <div>
-              <p className="text-white font-bold text-xl leading-tight">kiranmishra69</p>
+              <p className="text-white font-bold text-xl leading-tight">{username}</p>
               <p className="text-white text-sm mt-0.5 opacity-90">May you make a lot of money</p>
             </div>
           </div>
