@@ -60,16 +60,14 @@ export default function TransactionPage() {
           ))}
         </div>
 
-        <div className="mt-4 flex gap-3">
+        <div className="mt-4">
           <button
-            className="flex-1 py-4 rounded-2xl text-white font-semibold text-base"
-            style={{ backgroundColor: "#cc0000" }}
-          >
-            Pre-created order
-          </button>
-          <button
-            className="flex-1 py-4 rounded-2xl text-white font-semibold text-base"
-            style={{ backgroundColor: "#cc0000" }}
+            className="w-full text-white font-bold text-lg flex items-center justify-center"
+            style={{
+              backgroundColor: "#e60000",
+              borderRadius: 12,
+              height: 55,
+            }}
           >
             Create Order
           </button>
