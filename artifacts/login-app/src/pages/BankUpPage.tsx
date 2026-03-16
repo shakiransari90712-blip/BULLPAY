@@ -303,27 +303,34 @@ export default function BankUpPage() {
           <div className="w-11/12 max-w-sm bg-white rounded-2xl overflow-hidden">
             {/* Amount (USD) */}
             <div
-              className="flex items-center px-5 py-4"
+              className="px-5 pt-3 pb-2"
               style={{ borderBottom: "1px solid #f3f4f6" }}
             >
-              <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (USD)</span>
-              <input
-                type="number"
-                placeholder="Enter Amount"
-                value={usdAmount}
-                onChange={(e) => setUsdAmount(e.target.value)}
-                className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
-              />
+              <div className="flex items-center">
+                <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (USD)</span>
+                <input
+                  type="number"
+                  placeholder="Enter Amount"
+                  value={usdAmount}
+                  onChange={(e) => setUsdAmount(e.target.value)}
+                  className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
+                />
+              </div>
+              {usdAmount !== "" && parseFloat(usdAmount) < 55 && (
+                <p className="text-right text-xs mt-1 pb-1" style={{ color: "#e60000" }}>
+                  Minimum order amount is 55 USDT
+                </p>
+              )}
             </div>
 
             {/* Amount (Rupees) - read only */}
             <div
-              className="flex items-center px-5 py-4"
+              className="flex items-center px-5 py-3"
               style={{ borderBottom: "1px solid #f3f4f6" }}
             >
-              <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount{"\n"}(Rupees)</span>
+              <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (Rupees)</span>
               <span className="flex-1 text-sm text-right" style={{ color: usdAmount ? "#374151" : "#d1d5db" }}>
-                {usdAmount
+                {usdAmount && parseFloat(usdAmount) >= 0
                   ? (parseFloat(usdAmount) * selectedFunding.rate).toFixed(0)
                   : "Enter Amount"}
               </span>
@@ -331,10 +338,10 @@ export default function BankUpPage() {
 
             {/* Types of Funding */}
             <div
-              className="flex items-start px-5 py-4"
+              className="flex items-start px-5 py-3"
               style={{ borderBottom: "1px solid #f3f4f6" }}
             >
-              <span className="text-sm text-gray-800 w-36 flex-shrink-0 pt-1">Types of{"\n"}Funding</span>
+              <span className="text-sm text-gray-800 w-36 flex-shrink-0 pt-0.5">Types of Funding</span>
               <div className="flex-1 flex flex-col gap-2">
                 {FUNDING_TYPES.map((ft) => (
                   <button
@@ -362,7 +369,7 @@ export default function BankUpPage() {
             </div>
 
             {/* Buttons */}
-            <div className="flex gap-3 px-5 py-5">
+            <div className="flex gap-3 px-5 py-4">
               <button
                 onClick={() => setShowOrderModal(false)}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
@@ -372,10 +379,16 @@ export default function BankUpPage() {
               </button>
               <button
                 onClick={() => {
+                  if (!usdAmount || parseFloat(usdAmount) < 55) return;
                   setShowOrderModal(false);
                 }}
+                disabled={!usdAmount || parseFloat(usdAmount) < 55}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
-                style={{ backgroundColor: "#f4a0a0" }}
+                style={{
+                  backgroundColor: !usdAmount || parseFloat(usdAmount) < 55 ? "#f4a0a0" : "#f4a0a0",
+                  opacity: !usdAmount || parseFloat(usdAmount) < 55 ? 0.6 : 1,
+                  cursor: !usdAmount || parseFloat(usdAmount) < 55 ? "not-allowed" : "pointer",
+                }}
               >
                 Confirm
               </button>
