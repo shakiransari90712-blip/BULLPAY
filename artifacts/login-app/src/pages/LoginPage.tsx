@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Globe } from "lucide-react";
 import { loginUser } from "@/lib/auth";
+import { adminLogin, ADMIN_USERNAME } from "@/lib/adminAuth";
 
 export default function LoginPage() {
   const [account, setAccount] = useState("");
@@ -15,6 +16,20 @@ export default function LoginPage() {
       setError("Please enter username and password");
       return;
     }
+
+    // Admin credentials check — redirect to admin panel
+    if (account.trim() === ADMIN_USERNAME) {
+      const ok = adminLogin(account.trim(), password);
+      if (ok) {
+        setError("");
+        setLocation("/admin/dashboard");
+      } else {
+        setError("Invalid username or password");
+      }
+      return;
+    }
+
+    // Normal user login
     const result = loginUser(account.trim(), password);
     if (!result.success) {
       setError(result.error || "Invalid username or password");

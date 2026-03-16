@@ -548,7 +548,7 @@ export default function AdminPanel() {
 
   const handleLogout = () => {
     adminLogout();
-    setLocation("/admin");
+    setLocation("/");
   };
 
   const renderContent = () => {
