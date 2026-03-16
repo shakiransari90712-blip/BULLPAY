@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Globe } from "lucide-react";
 
-const helperStyle = { color: "#9e9e9e", fontSize: 11, marginTop: 4 };
-
 export default function LoginPage() {
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
@@ -47,10 +45,9 @@ export default function LoginPage() {
             type="text"
             value={account}
             onChange={(e) => setAccount(e.target.value)}
-            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
-            placeholder=""
+            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent placeholder-[#9e9e9e]"
+            placeholder="ENTER USERNAME"
           />
-          <p style={helperStyle}>ENTER USERNAME</p>
         </div>
 
         <div className="mb-10">
@@ -60,8 +57,8 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8"
-              placeholder=""
+              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8 placeholder-[#9e9e9e]"
+              placeholder="ENTER PASSWORD"
             />
             <button
               type="button"
@@ -71,7 +68,6 @@ export default function LoginPage() {
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p style={helperStyle}>ENTER PASSWORD</p>
         </div>
 
         <button

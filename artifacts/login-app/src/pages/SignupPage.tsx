@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, Globe } from "lucide-react";
 
-const helperStyle = { color: "#9e9e9e", fontSize: 11, marginTop: 4 };
-
 export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -51,10 +49,9 @@ export default function SignupPage() {
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
-            placeholder=""
+            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent placeholder-[#9e9e9e]"
+            placeholder="ENTER USERNAME"
           />
-          <p style={helperStyle}>ENTER USERNAME</p>
         </div>
 
         <div className="mb-6">
@@ -63,10 +60,9 @@ export default function SignupPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
-            placeholder=""
+            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent placeholder-[#9e9e9e]"
+            placeholder="ENTER EMAIL"
           />
-          <p style={helperStyle}>ENTER EMAIL</p>
         </div>
 
         <div className="mb-6">
@@ -76,8 +72,8 @@ export default function SignupPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8"
-              placeholder=""
+              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8 placeholder-[#9e9e9e]"
+              placeholder="ENTER PASSWORD"
             />
             <button
               type="button"
@@ -87,7 +83,6 @@ export default function SignupPage() {
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p style={helperStyle}>ENTER PASSWORD</p>
         </div>
 
         <div className="mb-6">
@@ -97,8 +92,8 @@ export default function SignupPage() {
               type={showConfirmPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8"
-              placeholder=""
+              className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent pr-8 placeholder-[#9e9e9e]"
+              placeholder="CONFIRM PASSWORD"
             />
             <button
               type="button"
@@ -108,7 +103,6 @@ export default function SignupPage() {
               {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p style={helperStyle}>CONFIRM PASSWORD</p>
         </div>
 
         <div className="mb-10">
@@ -119,10 +113,9 @@ export default function SignupPage() {
             type="text"
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value)}
-            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent"
-            placeholder=""
+            className="w-full border-0 border-b border-gray-300 pb-2 text-gray-900 text-base focus:outline-none focus:border-gray-500 bg-transparent placeholder-[#9e9e9e]"
+            placeholder="ENTER INVITE CODE"
           />
-          <p style={helperStyle}>ENTER INVITE CODE</p>
         </div>
 
         <button
