@@ -17,6 +17,12 @@ const CARD_FIELDS = [
   { key: "postalCode", label: "Postal Code", placeholder: "Enter Postal Code" },
 ];
 
+const FUNDING_TYPES = [
+  { label: "(105) First Category", rate: 105 },
+  { label: "(109) Second Category", rate: 109 },
+  { label: "(114) Third Category", rate: 114 },
+];
+
 interface SavedCard {
   receiverName: string;
   receiverAccount: string;
@@ -38,6 +44,9 @@ export default function BankUpPage() {
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [usdAmount, setUsdAmount] = useState("");
+  const [selectedFunding, setSelectedFunding] = useState(FUNDING_TYPES[0]);
 
   const handleFieldChange = (key: string, val: string) => {
     setFormValues((prev) => ({ ...prev, [key]: val }));
@@ -134,6 +143,7 @@ export default function BankUpPage() {
                 Delete Bank Card
               </button>
               <button
+                onClick={() => { setUsdAmount(""); setSelectedFunding(FUNDING_TYPES[0]); setShowOrderModal(true); }}
                 className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
                 style={{ backgroundColor: "#f97316" }}
               >
@@ -280,6 +290,96 @@ export default function BankUpPage() {
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Create Order modal */}
+      {showOrderModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ backgroundColor: "rgba(80,0,0,0.45)" }}
+        >
+          <div className="w-11/12 max-w-sm bg-white rounded-2xl overflow-hidden">
+            {/* Amount (USD) */}
+            <div
+              className="flex items-center px-5 py-4"
+              style={{ borderBottom: "1px solid #f3f4f6" }}
+            >
+              <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (USD)</span>
+              <input
+                type="number"
+                placeholder="Enter Amount"
+                value={usdAmount}
+                onChange={(e) => setUsdAmount(e.target.value)}
+                className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
+              />
+            </div>
+
+            {/* Amount (Rupees) - read only */}
+            <div
+              className="flex items-center px-5 py-4"
+              style={{ borderBottom: "1px solid #f3f4f6" }}
+            >
+              <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount{"\n"}(Rupees)</span>
+              <span className="flex-1 text-sm text-right" style={{ color: usdAmount ? "#374151" : "#d1d5db" }}>
+                {usdAmount
+                  ? (parseFloat(usdAmount) * selectedFunding.rate).toFixed(0)
+                  : "Enter Amount"}
+              </span>
+            </div>
+
+            {/* Types of Funding */}
+            <div
+              className="flex items-start px-5 py-4"
+              style={{ borderBottom: "1px solid #f3f4f6" }}
+            >
+              <span className="text-sm text-gray-800 w-36 flex-shrink-0 pt-1">Types of{"\n"}Funding</span>
+              <div className="flex-1 flex flex-col gap-2">
+                {FUNDING_TYPES.map((ft) => (
+                  <button
+                    key={ft.label}
+                    onClick={() => setSelectedFunding(ft)}
+                    className="flex items-center gap-2"
+                  >
+                    <span
+                      className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{
+                        border: selectedFunding.rate === ft.rate ? "none" : "2px solid #d1d5db",
+                        backgroundColor: selectedFunding.rate === ft.rate ? "#2563eb" : "transparent",
+                      }}
+                    >
+                      {selectedFunding.rate === ft.rate && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 12 12">
+                          <path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className="text-sm text-gray-800">{ft.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Buttons */}
+            <div className="flex gap-3 px-5 py-5">
+              <button
+                onClick={() => setShowOrderModal(false)}
+                className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
+                style={{ backgroundColor: "#e60000" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowOrderModal(false);
+                }}
+                className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
+                style={{ backgroundColor: "#f4a0a0" }}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
         </div>
       )}
