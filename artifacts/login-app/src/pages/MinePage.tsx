@@ -65,7 +65,7 @@ export default function MinePage() {
           </div>
 
           <img
-            src="/coinbag.png"
+            src="/coinbag_transparent.png"
             alt="Coin Bag"
             style={{ width: 190, height: "auto", marginBottom: -36, marginRight: -10, marginTop: -30, flexShrink: 0 }}
           />

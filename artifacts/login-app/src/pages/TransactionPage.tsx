@@ -81,7 +81,7 @@ export default function TransactionPage() {
             <p className="text-white text-lg mt-1 opacity-90">hello,{username}</p>
           </div>
           <img
-            src="/coinbag.png"
+            src="/coinbag_transparent.png"
             alt="Coin Bag"
             style={{ width: 200, height: "auto", marginBottom: -32, marginRight: -10, marginTop: -40 }}
           />

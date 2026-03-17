@@ -29,7 +29,7 @@ export default function ActivityPage() {
         </div>
         <div className="absolute right-0 top-0 bottom-0 w-40 flex items-center justify-end pr-2 z-10">
           <img
-            src="/coinbag.png"
+            src="/coinbag_transparent.png"
             alt="Gift"
             style={{ width: 140, height: "auto", transform: "rotate(-8deg)" }}
           />
