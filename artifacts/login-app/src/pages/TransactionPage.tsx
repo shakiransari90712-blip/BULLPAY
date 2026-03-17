@@ -147,13 +147,25 @@ export default function TransactionPage() {
                 >
                   Delete Bank Card
                 </button>
-                <button
-                  onClick={() => { setUsdAmount(""); setSelectedFunding(FUNDING_TYPES[0]); setShowOrderModal(true); }}
-                  className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
-                  style={{ backgroundColor: "#f97316" }}
-                >
-                  Create Order
-                </button>
+                <div className="flex flex-col items-start gap-1">
+                  <button
+                    onClick={() => {
+                      if ((u?.balance ?? 0) <= 0) return;
+                      setUsdAmount(""); setSelectedFunding(FUNDING_TYPES[0]); setShowOrderModal(true);
+                    }}
+                    className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
+                    style={{
+                      backgroundColor: "#f97316",
+                      opacity: (u?.balance ?? 0) <= 0 ? 0.5 : 1,
+                      cursor: (u?.balance ?? 0) <= 0 ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    Create Order
+                  </button>
+                  {(u?.balance ?? 0) <= 0 && (
+                    <span className="text-xs" style={{ color: "#e60000" }}>Insufficient balance</span>
+                  )}
+                </div>
               </div>
             </div>
           </div>

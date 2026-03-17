@@ -98,11 +98,14 @@ export function setUserCommission(username: string, totalCommission: number) {
 }
 
 // ─── Recharge requests ────────────────────────────────────────
+export type RechargeStatus = "waiting" | "success" | "recharge successful" | "failure" | "closed";
+
 export interface RechargeRequest {
   id: string;
   username: string;
   amount: number;
-  status: "pending" | "approved" | "rejected";
+  trxId?: string;
+  status: RechargeStatus;
   createdTime: string;
   processedTime?: string;
 }
@@ -120,29 +123,48 @@ export function submitRechargeRequest(username: string, amount: number) {
     id: `RCH-${Date.now()}`,
     username,
     amount,
-    status: "pending",
+    status: "waiting",
     createdTime: new Date().toISOString(),
   });
   saveRechargeRequests(requests);
 }
+// User: confirm payment (enter TRX ID)
+export function confirmRechargePayment(id: string, trxId: string) {
+  const requests = getRechargeRequests();
+  const idx = requests.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  requests[idx].trxId = trxId;
+  requests[idx].status = "success";
+  saveRechargeRequests(requests);
+}
+// User: quit / cancel
+export function quitRecharge(id: string) {
+  const requests = getRechargeRequests();
+  const idx = requests.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  requests[idx].status = "closed";
+  saveRechargeRequests(requests);
+}
+// Admin: approve → set "recharge successful" + add balance
 export function approveRecharge(id: string) {
   const requests = getRechargeRequests();
   const idx = requests.findIndex(r => r.id === id);
   if (idx === -1) return;
-  requests[idx].status = "approved";
+  requests[idx].status = "recharge successful";
   requests[idx].processedTime = new Date().toISOString();
   addBalance(requests[idx].username, requests[idx].amount);
   saveRechargeRequests(requests);
   logAdminAction("APPROVE_RECHARGE", `Approved ${id} for ${requests[idx].username} ($${requests[idx].amount})`);
 }
+// Admin: reject → set "failure"
 export function rejectRecharge(id: string) {
   const requests = getRechargeRequests();
   const idx = requests.findIndex(r => r.id === id);
   if (idx === -1) return;
-  requests[idx].status = "rejected";
+  requests[idx].status = "failure";
   requests[idx].processedTime = new Date().toISOString();
   saveRechargeRequests(requests);
-  logAdminAction("REJECT_RECHARGE", `Rejected ${id}`);
+  logAdminAction("REJECT_RECHARGE", `Rejected recharge ${id}`);
 }
 
 // ─── Orders ───────────────────────────────────────────────────

@@ -243,29 +243,46 @@ function RechargeSection() {
     setRequests(getRechargeRequests());
   };
 
-  const pending = requests.filter(r => r.status === "pending");
-  const processed = requests.filter(r => r.status !== "pending");
+  // "success" = user confirmed payment, awaiting admin review
+  const pending = requests.filter(r => r.status === "success");
+  const processed = requests.filter(r => r.status !== "success" && r.status !== "waiting");
+  const waiting = requests.filter(r => r.status === "waiting");
+
+  const statusColors: Record<string, { bg: string; text: string }> = {
+    "recharge successful": { bg: "#dcfce7", text: "#16a34a" },
+    failure: { bg: "#fee2e2", text: "#e60000" },
+    closed: { bg: "#f3f4f6", text: "#6b7280" },
+    waiting: { bg: "#fff7ed", text: "#f97316" },
+    success: { bg: "#eff6ff", text: "#2563eb" },
+  };
 
   return (
     <div>
       <h2 className="text-base font-bold text-gray-800 mb-4">Recharge Requests</h2>
 
+      {/* Awaiting admin review */}
       <p className="text-xs font-semibold text-gray-500 uppercase mb-2">
-        Pending ({pending.length})
+        Awaiting Approval ({pending.length})
       </p>
       {pending.length === 0 && (
-        <p className="text-sm text-gray-400 mb-4 text-center py-4 bg-white rounded-xl">No pending requests</p>
+        <p className="text-sm text-gray-400 mb-4 text-center py-4 bg-white rounded-xl">No pending approvals</p>
       )}
       {pending.map(r => (
         <div key={r.id} className="bg-white rounded-xl shadow-sm p-4 mb-2">
-          <div className="flex justify-between items-start mb-3">
+          <div className="flex justify-between items-start mb-2">
             <div>
               <p className="text-sm font-semibold text-gray-800">{r.username}</p>
-              <p className="text-xs text-gray-400">{fmtDate(r.createdTime)}</p>
               <p className="text-xs text-gray-400">{r.id}</p>
+              <p className="text-xs text-gray-400">{fmtDate(r.createdTime)}</p>
             </div>
             <span className="text-lg font-bold text-green-600">${fmt(r.amount)}</span>
           </div>
+          {r.trxId && (
+            <div className="mb-3 bg-gray-50 rounded-lg px-3 py-2">
+              <p className="text-xs text-gray-500 mb-0.5">TRX ID</p>
+              <p className="text-xs font-mono text-gray-800 break-all">{r.trxId}</p>
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               onClick={() => handleApprove(r.id)}
@@ -285,26 +302,53 @@ function RechargeSection() {
         </div>
       ))}
 
+      {/* Waiting (user not yet confirmed payment) */}
+      {waiting.length > 0 && (
+        <>
+          <p className="text-xs font-semibold text-gray-500 uppercase mb-2 mt-4">
+            Waiting for User ({waiting.length})
+          </p>
+          {waiting.map(r => (
+            <div key={r.id} className="bg-white rounded-xl shadow-sm p-4 mb-2 flex justify-between items-center">
+              <div>
+                <p className="text-sm font-semibold text-gray-700">{r.username}</p>
+                <p className="text-xs text-gray-400">${fmt(r.amount)} · {fmtDate(r.createdTime)}</p>
+              </div>
+              <span className="text-xs font-semibold px-2 py-1 rounded-full" style={{ backgroundColor: "#fff7ed", color: "#f97316" }}>
+                waiting
+              </span>
+            </div>
+          ))}
+        </>
+      )}
+
+      {/* Processed */}
       {processed.length > 0 && (
         <>
           <p className="text-xs font-semibold text-gray-500 uppercase mb-2 mt-4">
             Processed ({processed.length})
           </p>
           {processed.map(r => (
-            <div key={r.id} className="bg-white rounded-xl shadow-sm p-4 mb-2 flex justify-between items-center">
-              <div>
-                <p className="text-sm font-semibold text-gray-700">{r.username}</p>
-                <p className="text-xs text-gray-400">${fmt(r.amount)} · {fmtDate(r.createdTime)}</p>
+            <div key={r.id} className="bg-white rounded-xl shadow-sm p-4 mb-2">
+              <div className="flex justify-between items-center mb-1">
+                <div>
+                  <p className="text-sm font-semibold text-gray-700">{r.username}</p>
+                  <p className="text-xs text-gray-400">${fmt(r.amount)} · {fmtDate(r.createdTime)}</p>
+                  {r.trxId && <p className="text-xs font-mono text-gray-500 mt-0.5">TRX: {r.trxId}</p>}
+                </div>
+                <span
+                  className="text-xs font-semibold px-2 py-1 rounded-full"
+                  style={{
+                    backgroundColor: statusColors[r.status]?.bg ?? "#f3f4f6",
+                    color: statusColors[r.status]?.text ?? "#374151",
+                  }}
+                >
+                  {r.status}
+                </span>
               </div>
-              <span
-                className="text-xs font-semibold px-2 py-1 rounded-full"
-                style={{
-                  backgroundColor: r.status === "approved" ? "#dcfce7" : "#fee2e2",
-                  color: r.status === "approved" ? "#16a34a" : "#e60000",
-                }}
-              >
-                {r.status}
-              </span>
+              {r.processedTime && (
+                <p className="text-xs text-gray-400">Processed: {fmtDate(r.processedTime)}</p>
+              )}
             </div>
           ))}
         </>

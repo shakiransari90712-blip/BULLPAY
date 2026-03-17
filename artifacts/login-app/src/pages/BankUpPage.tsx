@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { ChevronLeft, Search, ChevronRight } from "lucide-react";
 import {
   getSession,
+  getUser,
   getBankCard,
   saveBankCard,
   deleteBankCard,
@@ -50,10 +51,14 @@ export default function BankUpPage() {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [usdAmount, setUsdAmount] = useState("");
   const [selectedFunding, setSelectedFunding] = useState(FUNDING_TYPES[0]);
+  const [balance, setBalance] = useState(0);
 
   // Load from database on mount
   useEffect(() => {
-    if (username) setSavedCard(getBankCard(username));
+    if (username) {
+      setSavedCard(getBankCard(username));
+      setBalance(getUser(username)?.balance ?? 0);
+    }
   }, [username]);
 
   const handleFieldChange = (key: string, val: string) => {
@@ -170,13 +175,25 @@ export default function BankUpPage() {
               >
                 Delete Bank Card
               </button>
-              <button
-                onClick={() => { setUsdAmount(""); setSelectedFunding(FUNDING_TYPES[0]); setShowOrderModal(true); }}
-                className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
-                style={{ backgroundColor: "#f97316" }}
-              >
-                Create Order
-              </button>
+              <div className="flex flex-col items-start gap-1">
+                <button
+                  onClick={() => {
+                    if (balance <= 0) return;
+                    setUsdAmount(""); setSelectedFunding(FUNDING_TYPES[0]); setShowOrderModal(true);
+                  }}
+                  className="px-4 py-2 rounded-lg text-white text-sm font-semibold"
+                  style={{
+                    backgroundColor: "#f97316",
+                    opacity: balance <= 0 ? 0.5 : 1,
+                    cursor: balance <= 0 ? "not-allowed" : "pointer",
+                  }}
+                >
+                  Create Order
+                </button>
+                {balance <= 0 && (
+                  <span className="text-xs" style={{ color: "#e60000" }}>Insufficient balance</span>
+                )}
+              </div>
             </div>
           </div>
         </div>
