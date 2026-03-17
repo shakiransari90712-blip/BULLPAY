@@ -6,6 +6,25 @@ export interface TransactionRecord {
   description: string;
 }
 
+export interface BankCard {
+  receiverName: string;
+  receiverAccount: string;
+  ifsc: string;
+  receiveType: "India Card" | "UPI" | "Business Account";
+  creationTime: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  usdAmount: number;
+  inrAmount: number;
+  fundingType: string;
+  fundingRate: number;
+  bankCard: BankCard;
+  status: "pending" | "approved" | "cancelled" | "rejected";
+  createdTime: string;
+}
+
 export interface UserAccount {
   username: string;
   email: string;
@@ -22,7 +41,8 @@ export interface UserAccount {
   orderAmount: number;
   todayCommission: number;
   totalCommission: number;
-  orders: unknown[];
+  bankCard: BankCard | null;
+  orders: OrderRecord[];
   transactions: TransactionRecord[];
 }
 
@@ -146,6 +166,42 @@ export function updateUser(username: string, updates: Partial<UserAccount>) {
     users[idx] = { ...users[idx], ...updates };
     saveUsers(users);
   }
+}
+
+// ─── Bank card helpers ────────────────────────────────────────
+export function getBankCard(username: string): BankCard | null {
+  return getUser(username)?.bankCard ?? null;
+}
+
+export function saveBankCard(username: string, card: BankCard) {
+  updateUser(username, { bankCard: card });
+}
+
+export function deleteBankCard(username: string) {
+  updateUser(username, { bankCard: null });
+}
+
+// ─── Order helpers ────────────────────────────────────────────
+export function saveOrder(username: string, order: Omit<OrderRecord, "id" | "createdTime" | "status">) {
+  const user = getUser(username);
+  if (!user) return;
+  const newOrder: OrderRecord = {
+    ...order,
+    id: `ORD-${Date.now()}`,
+    status: "pending",
+    createdTime: new Date().toISOString(),
+  };
+  const orders = [...(user.orders || []), newOrder];
+  const totalOrders = orders.length;
+  const todayStr = new Date().toDateString();
+  const todayOrders = orders.filter(
+    o => new Date(o.createdTime).toDateString() === todayStr
+  ).length;
+  const todayOrderAmount = orders
+    .filter(o => new Date(o.createdTime).toDateString() === todayStr)
+    .reduce((s, o) => s + o.usdAmount, 0);
+  const orderAmount = orders.reduce((s, o) => s + o.usdAmount, 0);
+  updateUser(username, { orders, totalOrders, todayOrders, todayOrderAmount, orderAmount });
 }
 
 /**

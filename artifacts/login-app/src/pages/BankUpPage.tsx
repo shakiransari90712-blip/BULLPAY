@@ -1,6 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { ChevronLeft, Search, ChevronRight } from "lucide-react";
+import {
+  getSession,
+  getBankCard,
+  saveBankCard,
+  deleteBankCard,
+  saveOrder,
+  applyReferralCommission,
+  type BankCard,
+} from "@/lib/auth";
 
 type PaymentType = "India Card" | "UPI" | "Business Account";
 
@@ -23,14 +32,6 @@ const FUNDING_TYPES = [
   { label: "(114) Third Category", rate: 114 },
 ];
 
-interface SavedCard {
-  receiverName: string;
-  receiverAccount: string;
-  ifsc: string;
-  receiveType: PaymentType;
-  creationTime: string;
-}
-
 function formatDateTime(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -38,47 +39,75 @@ function formatDateTime(d: Date) {
 
 export default function BankUpPage() {
   const [, setLocation] = useLocation();
+  const username = getSession() || "";
+
   const [showModal, setShowModal] = useState(false);
   const [paymentType, setPaymentType] = useState<PaymentType>("India Card");
   const [showTypeSheet, setShowTypeSheet] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
-  const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
+  const [savedCard, setSavedCard] = useState<BankCard | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [usdAmount, setUsdAmount] = useState("");
   const [selectedFunding, setSelectedFunding] = useState(FUNDING_TYPES[0]);
+
+  // Load from database on mount
+  useEffect(() => {
+    if (username) setSavedCard(getBankCard(username));
+  }, [username]);
 
   const handleFieldChange = (key: string, val: string) => {
     setFormValues((prev) => ({ ...prev, [key]: val }));
   };
 
   const handleConfirm = () => {
+    if (!username) return;
+    let card: BankCard;
     if (paymentType === "UPI") {
       if (!formValues.upiId || !formValues.receiverName) return;
-      setSavedCard({
+      card = {
         receiverName: formValues.receiverName,
         receiverAccount: formValues.upiId,
         ifsc: "N/A",
         receiveType: "UPI",
         creationTime: formatDateTime(new Date()),
-      });
+      };
     } else {
       if (!formValues.receiverName || !formValues.receiverAccount) return;
-      setSavedCard({
+      card = {
         receiverName: formValues.receiverName,
         receiverAccount: formValues.receiverAccount,
         ifsc: formValues.ifsc || "",
         receiveType: paymentType,
         creationTime: formatDateTime(new Date()),
-      });
+      };
     }
+    saveBankCard(username, card);
+    setSavedCard(card);
     setFormValues({});
     setShowModal(false);
   };
 
   const handleDelete = () => {
+    if (username) deleteBankCard(username);
     setSavedCard(null);
     setShowDeleteModal(false);
+  };
+
+  const handleCreateOrder = () => {
+    if (!username || !savedCard) return;
+    const usd = parseFloat(usdAmount);
+    if (!usd || usd < 55) return;
+    saveOrder(username, {
+      usdAmount: usd,
+      inrAmount: parseFloat((usd * selectedFunding.rate).toFixed(0)),
+      fundingType: selectedFunding.label,
+      fundingRate: selectedFunding.rate,
+      bankCard: savedCard,
+    });
+    applyReferralCommission(username, usd);
+    setShowOrderModal(false);
+    setUsdAmount("");
   };
 
   return (
@@ -113,7 +142,7 @@ export default function BankUpPage() {
       </div>
 
       {/* Saved card */}
-      {savedCard && (
+      {savedCard ? (
         <div className="px-4 pt-3">
           <div
             className="bg-white rounded-2xl px-5 py-5"
@@ -133,7 +162,6 @@ export default function BankUpPage() {
                 </div>
               ))}
             </div>
-
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDeleteModal(true)}
@@ -152,7 +180,7 @@ export default function BankUpPage() {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       <div className="flex-1" />
 
@@ -178,7 +206,6 @@ export default function BankUpPage() {
             style={{ maxHeight: "85vh" }}
           >
             <div className="overflow-y-auto" style={{ maxHeight: "85vh" }}>
-              {/* Payment type row */}
               <button
                 className="w-full flex items-center px-5 py-4"
                 style={{ borderBottom: "1px solid #f3f4f6" }}
@@ -199,11 +226,7 @@ export default function BankUpPage() {
                     { key: "upiId", label: "UPI ID", placeholder: "Enter UPI ID" },
                     { key: "receiverName", label: "Receiver Name", placeholder: "Enter Receiver Name" },
                   ].map(({ key, label, placeholder }) => (
-                    <div
-                      key={key}
-                      className="flex items-center px-5 py-4"
-                      style={{ borderBottom: "1px solid #f3f4f6" }}
-                    >
+                    <div key={key} className="flex items-center px-5 py-4" style={{ borderBottom: "1px solid #f3f4f6" }}>
                       <div className="w-32 flex-shrink-0">
                         <span className="text-red-600 text-xs mr-0.5">*</span>
                         <span className="text-sm text-gray-800">{label}</span>
@@ -221,11 +244,7 @@ export default function BankUpPage() {
               ) : (
                 <div>
                   {CARD_FIELDS.map(({ key, label, placeholder }) => (
-                    <div
-                      key={key}
-                      className="flex items-center px-5 py-4"
-                      style={{ borderBottom: "1px solid #f3f4f6" }}
-                    >
+                    <div key={key} className="flex items-center px-5 py-4" style={{ borderBottom: "1px solid #f3f4f6" }}>
                       <div className="w-32 flex-shrink-0">
                         <span className="text-red-600 text-xs mr-0.5">*</span>
                         <span className="text-sm text-gray-800">{label}</span>
@@ -270,10 +289,7 @@ export default function BankUpPage() {
           style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
           onClick={() => setShowTypeSheet(false)}
         >
-          <div
-            className="w-full bg-white rounded-t-2xl pb-6"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="w-full bg-white rounded-t-2xl pb-6" onClick={(e) => e.stopPropagation()}>
             {PAYMENT_TYPES.map((type) => (
               <button
                 key={type}
@@ -284,10 +300,7 @@ export default function BankUpPage() {
                 {type}
               </button>
             ))}
-            <button
-              className="w-full py-4 text-center text-base text-gray-800"
-              onClick={() => setShowTypeSheet(false)}
-            >
+            <button className="w-full py-4 text-center text-base text-gray-800" onClick={() => setShowTypeSheet(false)}>
               Cancel
             </button>
           </div>
@@ -301,11 +314,7 @@ export default function BankUpPage() {
           style={{ backgroundColor: "rgba(80,0,0,0.45)" }}
         >
           <div className="w-11/12 max-w-sm bg-white rounded-2xl overflow-hidden">
-            {/* Amount (USD) */}
-            <div
-              className="px-5 pt-3 pb-2"
-              style={{ borderBottom: "1px solid #f3f4f6" }}
-            >
+            <div className="px-5 pt-3 pb-2" style={{ borderBottom: "1px solid #f3f4f6" }}>
               <div className="flex items-center">
                 <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (USD)</span>
                 <input
@@ -322,12 +331,7 @@ export default function BankUpPage() {
                 </p>
               )}
             </div>
-
-            {/* Amount (Rupees) - read only */}
-            <div
-              className="flex items-center px-5 py-3"
-              style={{ borderBottom: "1px solid #f3f4f6" }}
-            >
+            <div className="flex items-center px-5 py-3" style={{ borderBottom: "1px solid #f3f4f6" }}>
               <span className="text-sm text-gray-800 w-36 flex-shrink-0">Amount (Rupees)</span>
               <span className="flex-1 text-sm text-right" style={{ color: usdAmount ? "#374151" : "#d1d5db" }}>
                 {usdAmount && parseFloat(usdAmount) >= 0
@@ -335,20 +339,11 @@ export default function BankUpPage() {
                   : "Enter Amount"}
               </span>
             </div>
-
-            {/* Types of Funding */}
-            <div
-              className="flex items-start px-5 py-3"
-              style={{ borderBottom: "1px solid #f3f4f6" }}
-            >
+            <div className="flex items-start px-5 py-3" style={{ borderBottom: "1px solid #f3f4f6" }}>
               <span className="text-sm text-gray-800 w-36 flex-shrink-0 pt-0.5">Types of Funding</span>
               <div className="flex-1 flex flex-col gap-2">
                 {FUNDING_TYPES.map((ft) => (
-                  <button
-                    key={ft.label}
-                    onClick={() => setSelectedFunding(ft)}
-                    className="flex items-center gap-2"
-                  >
+                  <button key={ft.label} onClick={() => setSelectedFunding(ft)} className="flex items-center gap-2">
                     <span
                       className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
                       style={{
@@ -367,8 +362,6 @@ export default function BankUpPage() {
                 ))}
               </div>
             </div>
-
-            {/* Buttons */}
             <div className="flex gap-3 px-5 py-4">
               <button
                 onClick={() => setShowOrderModal(false)}
@@ -378,14 +371,11 @@ export default function BankUpPage() {
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  if (!usdAmount || parseFloat(usdAmount) < 55) return;
-                  setShowOrderModal(false);
-                }}
+                onClick={handleCreateOrder}
                 disabled={!usdAmount || parseFloat(usdAmount) < 55}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                 style={{
-                  backgroundColor: !usdAmount || parseFloat(usdAmount) < 55 ? "#f4a0a0" : "#f4a0a0",
+                  backgroundColor: "#f4a0a0",
                   opacity: !usdAmount || parseFloat(usdAmount) < 55 ? 0.6 : 1,
                   cursor: !usdAmount || parseFloat(usdAmount) < 55 ? "not-allowed" : "pointer",
                 }}
@@ -406,9 +396,7 @@ export default function BankUpPage() {
           <div className="bg-white rounded-2xl overflow-hidden w-72">
             <div className="px-6 pt-6 pb-4 text-center">
               <p className="text-base font-semibold text-gray-900">Confirm Delete?</p>
-              <p className="mt-1 text-xs text-gray-500">
-                Are you sure you want to delete this bank card?
-              </p>
+              <p className="mt-1 text-xs text-gray-500">Are you sure you want to delete this bank card?</p>
             </div>
             <div className="flex" style={{ borderTop: "1px solid #f3f4f6" }}>
               <button
