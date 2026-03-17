@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, Copy, Check } from "lucide-react";
 
 const TABS = ["waiting", "success", "failure", "Recharge successful", "Order closed"];
 const PAYMENT_ADDRESS = "TUUNkyUG8rwwMrBrcvwPNcXRCMCtgex7St";
@@ -9,6 +9,20 @@ export default function RechargePage() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("waiting");
   const [amount, setAmount] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(PAYMENT_ADDRESS).catch(() => {
+      const el = document.createElement("textarea");
+      el.value = PAYMENT_ADDRESS;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f2f2f2" }}>
@@ -42,10 +56,29 @@ export default function RechargePage() {
             />
           </div>
 
-          <button className="w-full flex items-center justify-between py-4" style={{ borderBottom: "1px solid #f3f4f6" }}>
-            <span className="text-sm font-medium text-gray-900 whitespace-nowrap">Payment Address</span>
-            <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0 ml-2" />
-          </button>
+          <div className="py-4" style={{ borderBottom: "1px solid #f3f4f6" }}>
+            <span className="text-sm font-medium text-gray-900 block mb-2">Payment Address</span>
+            <div
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5"
+              style={{ backgroundColor: "#f7f7f7", border: "1px solid #eeeeee" }}
+            >
+              <span
+                className="flex-1 text-xs break-all leading-relaxed"
+                style={{ color: "#444444", fontFamily: "monospace" }}
+              >
+                {PAYMENT_ADDRESS}
+              </span>
+              <button
+                onClick={handleCopy}
+                className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white"
+                style={{ backgroundColor: copied ? "#16a34a" : "#cc0000" }}
+              >
+                {copied
+                  ? <><Check className="w-3.5 h-3.5" /> Copied</>
+                  : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+              </button>
+            </div>
+          </div>
 
           <p className="text-sm text-gray-700 py-3" style={{ borderBottom: "1px solid #f3f4f6" }}>
             *Current Recharge Rate:&nbsp; 1
