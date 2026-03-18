@@ -6,7 +6,7 @@ const TABS = [
   "All Orders",
   "Waiting for Payment",
   "Paid",
-  "Confirm",
+  "Confirmed",
   "Cancelled",
   "Rejected",
 ];
