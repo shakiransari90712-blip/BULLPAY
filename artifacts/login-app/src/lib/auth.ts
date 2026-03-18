@@ -90,13 +90,28 @@ function saveUsers(users: UserAccount[]) {
 }
 
 function generateReferralCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let code = "";
   do {
     code = Array.from({ length: 5 }, () =>
       chars[Math.floor(Math.random() * chars.length)]
     ).join("");
   } while (getUsers().some((u) => u.referralCode === code));
+  return code;
+}
+
+/**
+ * Ensure the user has a referral code. If not, generate + save one.
+ * Returns the (possibly newly created) referral code.
+ */
+export function ensureReferralCode(username: string): string {
+  const users = getUsers();
+  const idx = users.findIndex((u) => u.username === username);
+  if (idx === -1) return "";
+  if (users[idx].referralCode) return users[idx].referralCode;
+  const code = generateReferralCode();
+  users[idx].referralCode = code;
+  saveUsers(users);
   return code;
 }
 

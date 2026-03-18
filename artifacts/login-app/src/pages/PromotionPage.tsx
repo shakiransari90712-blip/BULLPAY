@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { ChevronLeft, Copy, Check, Users, DollarSign, Info } from "lucide-react";
-import { getSession, getUser } from "@/lib/auth";
+import { getSession, getUser, ensureReferralCode } from "@/lib/auth";
 
 function fmtEarnings(n: number) {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -11,9 +11,9 @@ export default function PromotionPage() {
   const [, setLocation] = useLocation();
   const [copied, setCopied] = useState(false);
 
-  const username = getSession();
+  const username = getSession() ?? "";
+  const referralCode = username ? ensureReferralCode(username) : "------";
   const user = username ? getUser(username) : null;
-  const referralCode = user?.referralCode ?? "------";
   const referrals = user?.referrals ?? [];
   const totalEarnings = user?.totalEarnings ?? user?.totalCommission ?? 0;
 
