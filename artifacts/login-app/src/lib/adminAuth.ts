@@ -1,4 +1,4 @@
-import type { UserAccount, TransactionRecord, OrderStatus, BankCard } from "./auth";
+import type { UserAccount, TransactionRecord, OrderStatus, BankCard, UserActivity } from "./auth";
 
 export const ADMIN_USERNAME = "kiranmishra6969";
 const ADMIN_PASSWORD = "kiran9984930";
@@ -233,6 +233,25 @@ export function deleteOrder(username: string, orderId: string) {
   );
   saveUsers(users);
   logAdminAction("DELETE_ORDER", `Deleted order ${orderId} (${username})`);
+}
+
+// ─── Activity progress ────────────────────────────────────────
+export function setActivityProgress(
+  username: string,
+  level: UserActivity["progressLevel"]
+) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.username === username);
+  if (idx === -1) return;
+  const existing = users[idx].activity ?? {
+    selfValidOrders: 0,
+    validReferrals: 0,
+    progressLevel: 0,
+    rewardClaimed: false,
+  };
+  users[idx].activity = { ...existing, progressLevel: level };
+  saveUsers(users);
+  logAdminAction("SET_ACTIVITY_PROGRESS", `Set ${username} activity progress → ${level}`);
 }
 
 // ─── Dashboard stats ──────────────────────────────────────────

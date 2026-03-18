@@ -1,3 +1,17 @@
+export interface UserActivity {
+  selfValidOrders: number;
+  validReferrals: number;
+  progressLevel: 0 | 10 | 20 | 30 | "complete";
+  rewardClaimed: boolean;
+}
+
+const DEFAULT_ACTIVITY: UserActivity = {
+  selfValidOrders: 0,
+  validReferrals: 0,
+  progressLevel: 0,
+  rewardClaimed: false,
+};
+
 export interface TransactionRecord {
   type: "referral_commission" | "order" | "recharge";
   fromUser?: string;
@@ -72,6 +86,7 @@ export interface UserAccount {
   transactions: TransactionRecord[];
   serialBills: SerialBill[];
   rewardBills: RewardBill[];
+  activity: UserActivity;
 }
 
 const USERS_KEY = "rb_users";
@@ -163,6 +178,7 @@ export function registerUser(
     transactions: [],
     serialBills: [],
     rewardBills: [],
+    activity: { ...DEFAULT_ACTIVITY },
   };
 
   const users = getUsers();
@@ -274,6 +290,44 @@ export function cancelOrder(username: string, orderId: string) {
 }
 
 /**
+ * Recalculate activity stats for a user (selfValidOrders) and
+ * update their referrer's validReferrals count. Call after any order confirmation.
+ */
+function refreshUserActivity(username: string) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.username === username);
+  if (idx === -1) return;
+
+  const selfValidOrders = (users[idx].orders || [])
+    .filter(o => o.status === "confirmed" && o.usdAmount >= 100).length;
+
+  users[idx].activity = {
+    ...(users[idx].activity || DEFAULT_ACTIVITY),
+    selfValidOrders,
+  };
+
+  // Update referrer's validReferrals
+  const referredBy = users[idx].referredBy;
+  if (referredBy) {
+    const referrerIdx = users.findIndex(u => u.referralCode === referredBy);
+    if (referrerIdx !== -1) {
+      const validReferrals = (users[referrerIdx].referrals || []).filter(refName => {
+        const ref = users.find(u => u.username === refName);
+        if (!ref) return false;
+        return (ref.orders || []).filter(o => o.status === "confirmed" && o.usdAmount >= 100).length >= 2;
+      }).length;
+
+      users[referrerIdx].activity = {
+        ...(users[referrerIdx].activity || DEFAULT_ACTIVITY),
+        validReferrals,
+      };
+    }
+  }
+
+  saveUsers(users);
+}
+
+/**
  * User confirms a "paid" order.
  * Updates stats based on confirmed orders only, then applies referral commission.
  */
@@ -318,6 +372,7 @@ export function confirmOrder(username: string, orderId: string) {
   });
 
   applyReferralCommission(username, confirmedOrder.usdAmount, confirmedOrder.id);
+  refreshUserActivity(username);
 }
 
 /**
@@ -381,4 +436,32 @@ export function applyReferralCommission(
   ];
 
   saveUsers(users);
+}
+
+/**
+ * Claim the 30 USDT activity reward.
+ * Only works if progressLevel = "complete" and rewardClaimed = false.
+ */
+export function claimActivityReward(username: string): boolean {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.username === username);
+  if (idx === -1) return false;
+
+  const activity = users[idx].activity || DEFAULT_ACTIVITY;
+  if (activity.progressLevel !== "complete" || activity.rewardClaimed) return false;
+
+  const now = new Date().toISOString();
+  const reward: RewardBill = {
+    id: `RBILL-ACT-${Date.now()}`,
+    amount: 30,
+    type: "bonus",
+    timestamp: now,
+  };
+
+  users[idx].balance = (users[idx].balance || 0) + 30;
+  users[idx].rewardBills = [...(users[idx].rewardBills || []), reward];
+  users[idx].activity = { ...activity, rewardClaimed: true };
+
+  saveUsers(users);
+  return true;
 }

@@ -10,12 +10,12 @@ import {
   addBalance, deductBalance, deleteUserAccount,
   getRechargeRequests, approveRecharge, rejectRecharge,
   getAllOrders, markOrderPaid, updateOrderStatus, deleteOrder,
-  getAdminLogs, setUserCommission,
+  getAdminLogs, setUserCommission, setActivityProgress,
   type RechargeRequest, type OrderRecord,
 } from "@/lib/adminAuth";
-import type { UserAccount } from "@/lib/auth";
+import type { UserAccount, UserActivity } from "@/lib/auth";
 
-type Tab = "dashboard" | "users" | "balance" | "recharge" | "orders" | "commission" | "referrals" | "logs";
+type Tab = "dashboard" | "users" | "balance" | "recharge" | "orders" | "commission" | "referrals" | "activity" | "logs";
 
 const TABS: { id: Tab; label: string; Icon: React.FC<React.SVGProps<SVGSVGElement>> }[] = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -25,6 +25,7 @@ const TABS: { id: Tab; label: string; Icon: React.FC<React.SVGProps<SVGSVGElemen
   { id: "orders", label: "Orders", Icon: ShoppingBag },
   { id: "commission", label: "Commission", Icon: BadgeDollarSign },
   { id: "referrals", label: "Referrals", Icon: Share2 },
+  { id: "activity", label: "Activity", Icon: BadgeDollarSign },
   { id: "logs", label: "Logs", Icon: ScrollText },
 ];
 
@@ -617,6 +618,151 @@ function ReferralsSection() {
   );
 }
 
+// ─── Activity ─────────────────────────────────────────────────
+const PROGRESS_OPTIONS: { label: string; value: UserActivity["progressLevel"] }[] = [
+  { label: "10U", value: 10 },
+  { label: "20U", value: 20 },
+  { label: "30U", value: 30 },
+  { label: "Complete", value: "complete" },
+];
+
+function ActivitySection() {
+  const [users, setUsers] = useState<UserAccount[]>([]);
+  const [search, setSearch] = useState("");
+  const [setting, setSetting] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<Record<string, string>>({});
+
+  useEffect(() => { setUsers(getAllUsers()); }, []);
+
+  const refresh = () => setUsers(getAllUsers());
+
+  const parseLevel = (raw: string): UserActivity["progressLevel"] | null => {
+    if (raw === "complete") return "complete";
+    const n = Number(raw);
+    if (n === 10 || n === 20 || n === 30) return n;
+    return null;
+  };
+
+  const handleSet = (username: string) => {
+    const raw = String(setting[username] ?? "");
+    const level = parseLevel(raw);
+    if (level === null) return;
+    setActivityProgress(username, level);
+    setMsg(m => ({ ...m, [username]: `Progress set to ${raw === "complete" ? "Complete" : raw + "U"}` }));
+    refresh();
+    setTimeout(() => setMsg(m => ({ ...m, [username]: "" })), 2500);
+  };
+
+  const filtered = users
+    .filter(u => u.username.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => {
+      const aQ = (a.activity?.selfValidOrders ?? 0) + (a.activity?.validReferrals ?? 0);
+      const bQ = (b.activity?.selfValidOrders ?? 0) + (b.activity?.validReferrals ?? 0);
+      return bQ - aQ;
+    });
+
+  const qualifiers = users.filter(
+    u => (u.activity?.selfValidOrders ?? 0) >= 2 && (u.activity?.validReferrals ?? 0) >= 2
+  );
+
+  return (
+    <div>
+      <h2 className="text-base font-bold text-gray-800 mb-1">Activity Management</h2>
+      {qualifiers.length > 0 && (
+        <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2 mb-3">
+          <p className="text-xs font-semibold text-green-700">
+            {qualifiers.length} user(s) completed both conditions
+          </p>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm mb-3">
+        <Search className="w-4 h-4 text-gray-400" />
+        <input
+          type="text"
+          placeholder="Search username..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="flex-1 text-sm outline-none bg-transparent text-gray-700"
+        />
+      </div>
+
+      {filtered.length === 0 && (
+        <p className="text-sm text-gray-400 text-center py-8">No users found</p>
+      )}
+      {filtered.map(u => {
+        const act = u.activity ?? { selfValidOrders: 0, validReferrals: 0, progressLevel: 0, rewardClaimed: false };
+        const bothMet = act.selfValidOrders >= 2 && act.validReferrals >= 2;
+        return (
+          <div
+            key={u.username}
+            className="bg-white rounded-xl shadow-sm p-4 mb-2"
+            style={bothMet ? { border: "1.5px solid #16a34a" } : {}}
+          >
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">{u.username}</p>
+                {bothMet && (
+                  <span className="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">
+                    ✓ Both conditions met
+                  </span>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-gray-500">
+                  Progress: <span className="font-bold text-gray-800">{act.progressLevel === "complete" ? "Complete" : act.progressLevel === 0 ? "Start" : `${act.progressLevel}U`}</span>
+                </p>
+                {act.rewardClaimed && (
+                  <span className="text-xs text-purple-600 font-semibold">Reward claimed</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2 mb-3">
+              <div className="flex-1 rounded-lg px-3 py-2" style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb" }}>
+                <p className="text-xs text-gray-400">Self Valid Orders</p>
+                <p className="text-sm font-bold" style={{ color: act.selfValidOrders >= 2 ? "#16a34a" : "#374151" }}>
+                  {act.selfValidOrders}/2
+                </p>
+              </div>
+              <div className="flex-1 rounded-lg px-3 py-2" style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb" }}>
+                <p className="text-xs text-gray-400">Valid Referrals</p>
+                <p className="text-sm font-bold" style={{ color: act.validReferrals >= 2 ? "#16a34a" : "#374151" }}>
+                  {act.validReferrals}/2
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-2 items-center">
+              <select
+                value={setting[u.username] ?? ""}
+                onChange={e => setSetting(s => ({ ...s, [u.username]: e.target.value }))}
+                className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none"
+              >
+                <option value="">Set progress…</option>
+                {PROGRESS_OPTIONS.map(o => (
+                  <option key={String(o.value)} value={o.value === "complete" ? "complete" : String(o.value)}>{o.label}</option>
+                ))}
+              </select>
+              <button
+                onClick={() => handleSet(u.username)}
+                disabled={!setting[u.username]}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white"
+                style={{ backgroundColor: setting[u.username] ? "#cc0000" : "#d1d5db" }}
+              >
+                Set
+              </button>
+            </div>
+            {msg[u.username] && (
+              <p className="text-xs text-green-600 font-semibold mt-1">{msg[u.username]}</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Logs ─────────────────────────────────────────────────────
 function LogsSection() {
   const logs = getAdminLogs();
@@ -664,6 +810,7 @@ export default function AdminPanel() {
       case "orders": return <OrdersSection />;
       case "commission": return <CommissionSection />;
       case "referrals": return <ReferralsSection />;
+      case "activity": return <ActivitySection />;
       case "logs": return <LogsSection />;
     }
   };
