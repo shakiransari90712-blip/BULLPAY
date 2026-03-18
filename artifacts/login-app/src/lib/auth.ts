@@ -117,6 +117,7 @@ export function registerUser(
     orderAmount: 0,
     todayCommission: 0,
     totalCommission: 0,
+    bankCard: null,
     orders: [],
     transactions: [],
   };

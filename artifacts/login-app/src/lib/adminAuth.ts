@@ -1,4 +1,4 @@
-import type { UserAccount, TransactionRecord, OrderStatus } from "./auth";
+import type { UserAccount, TransactionRecord, OrderStatus, BankCard } from "./auth";
 
 export const ADMIN_USERNAME = "kiranmishra6969";
 const ADMIN_PASSWORD = "kiran9984930";
@@ -175,6 +175,7 @@ export interface OrderRecord {
   inrAmount: number;
   fundingType: string;
   fundingRate?: number;
+  bankCard?: BankCard;
   status: OrderStatus;
   createdTime: string;
   confirmedTime?: string;

@@ -418,17 +418,19 @@ function OrdersSection() {
       )}
       {filtered.map(o => {
         const sc = statusColor[o.status] ?? { text: "#374151", bg: "#f3f4f6" };
+        const card = o.bankCard;
         return (
           <div key={o.id} className="bg-white rounded-xl shadow-sm p-4 mb-2">
+            {/* Header row */}
             <div className="flex justify-between items-start mb-2">
               <div>
                 <p className="text-sm font-semibold text-gray-800">{o.username}</p>
                 <p className="text-xs text-gray-400 font-mono">{o.id}</p>
-                <p className="text-xs text-gray-400">{o.fundingType}</p>
                 <p className="text-xs text-gray-400">{fmtDate(o.createdTime)}</p>
               </div>
               <div className="text-right">
                 <p className="text-base font-bold text-gray-800">${fmt(o.usdAmount || 0)}</p>
+                <p className="text-xs text-gray-500">₹{(o.inrAmount || 0).toFixed(0)}</p>
                 <span
                   className="text-xs font-semibold px-2 py-0.5 rounded-full"
                   style={{ backgroundColor: sc.bg, color: sc.text }}
@@ -437,7 +439,30 @@ function OrdersSection() {
                 </span>
               </div>
             </div>
-            <div className="flex gap-1 flex-wrap mt-2">
+
+            {/* Bank details snapshot */}
+            {card && (
+              <div
+                className="rounded-lg px-3 py-2 mb-2"
+                style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb" }}
+              >
+                <p className="text-xs font-semibold text-gray-500 mb-1.5">Bank Details (snapshot)</p>
+                {[
+                  { label: "Receiver Name", value: card.receiverName },
+                  { label: "Account / UPI", value: card.receiverAccount },
+                  ...(card.ifsc && card.ifsc !== "N/A" ? [{ label: "IFSC", value: card.ifsc }] : []),
+                  { label: "Type", value: card.receiveType },
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex items-center justify-between py-0.5">
+                    <span className="text-xs text-gray-500">{label}</span>
+                    <span className="text-xs font-medium text-gray-800 text-right ml-2 break-all">{value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Action buttons */}
+            <div className="flex gap-1 flex-wrap mt-1">
               {o.status === "waiting" && (
                 <button
                   onClick={() => { markOrderPaid(o.username, o.id); refresh(); }}
