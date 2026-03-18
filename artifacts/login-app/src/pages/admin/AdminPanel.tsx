@@ -9,7 +9,7 @@ import {
   isAdminLoggedIn, adminLogout, getAllUsers, getDashboardStats,
   addBalance, deductBalance, deleteUserAccount,
   getRechargeRequests, approveRecharge, rejectRecharge,
-  getAllOrders, updateOrderStatus, deleteOrder,
+  getAllOrders, markOrderPaid, updateOrderStatus, deleteOrder,
   getAdminLogs, setUserCommission,
   type RechargeRequest, type OrderRecord,
 } from "@/lib/adminAuth";
@@ -361,18 +361,26 @@ function RechargeSection() {
 function OrdersSection() {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"all" | "waiting" | "paid" | "confirmed" | "cancelled" | "rejected">("all");
   useEffect(() => { setOrders(getAllOrders()); }, []);
 
-  const filtered = orders.filter(o =>
-    o.username.toLowerCase().includes(search.toLowerCase())
-  );
+  const refresh = () => setOrders(getAllOrders());
 
-  const statusColor: Record<string, string> = {
-    pending: "#f97316", approved: "#16a34a",
-    cancelled: "#6b7280", rejected: "#e60000",
+  const filtered = orders.filter(o => {
+    const statusMatch = activeTab === "all" || o.status === activeTab;
+    const searchMatch = !search || o.username.toLowerCase().includes(search.toLowerCase()) || o.id.toLowerCase().includes(search.toLowerCase());
+    return statusMatch && searchMatch;
+  });
+
+  const statusColor: Record<string, { text: string; bg: string }> = {
+    waiting: { text: "#f97316", bg: "#fff7ed" },
+    paid: { text: "#2563eb", bg: "#eff6ff" },
+    confirmed: { text: "#16a34a", bg: "#dcfce7" },
+    cancelled: { text: "#6b7280", bg: "#f3f4f6" },
+    rejected: { text: "#e60000", bg: "#fee2e2" },
   };
 
-  const refresh = () => setOrders(getAllOrders());
+  const filterTabs = ["all", "waiting", "paid", "confirmed", "cancelled", "rejected"] as const;
 
   return (
     <div>
@@ -381,57 +389,84 @@ function OrdersSection() {
         <Search className="w-4 h-4 text-gray-400" />
         <input
           type="text"
-          placeholder="Search by username..."
+          placeholder="Search by username or order ID..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="flex-1 text-sm outline-none bg-transparent"
         />
       </div>
+
+      {/* Status filter tabs */}
+      <div className="flex gap-1 flex-wrap mb-3">
+        {filterTabs.map(tab => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className="text-xs px-3 py-1.5 rounded-full font-semibold"
+            style={{
+              backgroundColor: activeTab === tab ? "#cc0000" : "#f3f4f6",
+              color: activeTab === tab ? "white" : "#374151",
+            }}
+          >
+            {tab === "all" ? "All" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </button>
+        ))}
+      </div>
+
       {filtered.length === 0 && (
         <p className="text-sm text-gray-400 text-center py-8">No orders found</p>
       )}
-      {filtered.map(o => (
-        <div key={o.id} className="bg-white rounded-xl shadow-sm p-4 mb-2">
-          <div className="flex justify-between items-start mb-2">
-            <div>
-              <p className="text-sm font-semibold text-gray-800">{o.username}</p>
-              <p className="text-xs text-gray-400">{o.fundingType}</p>
-              <p className="text-xs text-gray-400">{fmtDate(o.createdTime)}</p>
+      {filtered.map(o => {
+        const sc = statusColor[o.status] ?? { text: "#374151", bg: "#f3f4f6" };
+        return (
+          <div key={o.id} className="bg-white rounded-xl shadow-sm p-4 mb-2">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">{o.username}</p>
+                <p className="text-xs text-gray-400 font-mono">{o.id}</p>
+                <p className="text-xs text-gray-400">{o.fundingType}</p>
+                <p className="text-xs text-gray-400">{fmtDate(o.createdTime)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-bold text-gray-800">${fmt(o.usdAmount || 0)}</p>
+                <span
+                  className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: sc.bg, color: sc.text }}
+                >
+                  {o.status}
+                </span>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-bold text-gray-800">${fmt(o.usdAmount || 0)}</p>
-              <span
-                className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                style={{
-                  backgroundColor: `${statusColor[o.status]}22`,
-                  color: statusColor[o.status],
-                }}
-              >
-                {o.status}
-              </span>
-            </div>
-          </div>
-          <div className="flex gap-1 flex-wrap mt-2">
-            {(["approved", "cancelled", "rejected"] as const).map(s => (
+            <div className="flex gap-1 flex-wrap mt-2">
+              {o.status === "waiting" && (
+                <button
+                  onClick={() => { markOrderPaid(o.username, o.id); refresh(); }}
+                  className="text-xs px-3 py-1.5 rounded-lg font-semibold text-white flex items-center gap-1"
+                  style={{ backgroundColor: "#2563eb" }}
+                >
+                  <Check className="w-3 h-3" /> Paid
+                </button>
+              )}
+              {(o.status === "waiting" || o.status === "paid") && (
+                <button
+                  onClick={() => { updateOrderStatus(o.username, o.id, "rejected"); refresh(); }}
+                  className="text-xs px-3 py-1.5 rounded-lg font-semibold text-white flex items-center gap-1"
+                  style={{ backgroundColor: "#e60000" }}
+                >
+                  <X className="w-3 h-3" /> Reject
+                </button>
+              )}
               <button
-                key={s}
-                onClick={() => { updateOrderStatus(o.username, o.id, s); refresh(); }}
-                className="text-xs px-2 py-1 rounded-lg font-semibold text-white"
-                style={{ backgroundColor: statusColor[s] }}
+                onClick={() => { deleteOrder(o.username, o.id); refresh(); }}
+                className="text-xs px-2 py-1.5 rounded-lg font-semibold text-white flex items-center gap-1"
+                style={{ backgroundColor: "#374151" }}
               >
-                {s.charAt(0).toUpperCase() + s.slice(1)}
+                <Trash2 className="w-3 h-3" /> Delete
               </button>
-            ))}
-            <button
-              onClick={() => { deleteOrder(o.username, o.id); refresh(); }}
-              className="text-xs px-2 py-1 rounded-lg font-semibold text-white flex items-center gap-1"
-              style={{ backgroundColor: "#374151" }}
-            >
-              <Trash2 className="w-3 h-3" /> Delete
-            </button>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

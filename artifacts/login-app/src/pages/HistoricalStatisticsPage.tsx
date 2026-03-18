@@ -239,7 +239,7 @@ export default function HistoricalStatisticsPage() {
       return ts >= start && ts <= end;
     });
 
-    const successful = orders.filter(o => o.status === "approved");
+    const successful = orders.filter(o => o.status === "confirmed");
     const commission = transactions
       .filter(t => t.type === "referral_commission")
       .reduce((s, t) => s + (t.amount || 0), 0);

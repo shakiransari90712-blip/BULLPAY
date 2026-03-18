@@ -6,8 +6,7 @@ import {
   getUser,
   getBankCard,
   deleteBankCard,
-  saveOrder,
-  applyReferralCommission,
+  createOrder,
   type BankCard,
 } from "@/lib/auth";
 
@@ -49,14 +48,14 @@ export default function TransactionPage() {
   const handleCreateOrder = () => {
     const usd = parseFloat(usdAmount);
     if (!usd || usd < 55 || !savedCard) return;
-    saveOrder(username, {
+    const result = createOrder(username, {
       usdAmount: usd,
       inrAmount: parseFloat((usd * selectedFunding.rate).toFixed(0)),
       fundingType: selectedFunding.label,
       fundingRate: selectedFunding.rate,
       bankCard: savedCard,
     });
-    applyReferralCommission(username, usd);
+    if (!result.success) return;
     refresh();
     setShowOrderModal(false);
     setUsdAmount("");

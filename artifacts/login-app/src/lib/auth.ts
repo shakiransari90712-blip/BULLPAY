@@ -14,6 +14,8 @@ export interface BankCard {
   creationTime: string;
 }
 
+export type OrderStatus = "waiting" | "paid" | "confirmed" | "cancelled" | "rejected";
+
 export interface OrderRecord {
   id: string;
   usdAmount: number;
@@ -21,8 +23,9 @@ export interface OrderRecord {
   fundingType: string;
   fundingRate: number;
   bankCard: BankCard;
-  status: "pending" | "approved" | "cancelled" | "rejected";
+  status: OrderStatus;
   createdTime: string;
+  confirmedTime?: string;
 }
 
 export interface UserAccount {
@@ -182,31 +185,86 @@ export function deleteBankCard(username: string) {
 }
 
 // ─── Order helpers ────────────────────────────────────────────
-export function saveOrder(username: string, order: Omit<OrderRecord, "id" | "createdTime" | "status">) {
+
+/**
+ * Create a new order.
+ * Deducts the order amount from user balance immediately.
+ * Order starts with status "waiting" — stats are NOT updated yet.
+ * Stats and commission are only applied when the order is confirmed.
+ */
+export function createOrder(
+  username: string,
+  order: Omit<OrderRecord, "id" | "createdTime" | "status" | "confirmedTime">
+): { success: boolean; error?: string } {
   const user = getUser(username);
-  if (!user) return;
+  if (!user) return { success: false, error: "User not found" };
+  if ((user.balance || 0) <= 0) return { success: false, error: "Insufficient balance" };
+
   const newOrder: OrderRecord = {
     ...order,
     id: `ORD-${Date.now()}`,
-    status: "pending",
+    status: "waiting",
     createdTime: new Date().toISOString(),
   };
+
   const orders = [...(user.orders || []), newOrder];
-  const totalOrders = orders.length;
-  const todayStr = new Date().toDateString();
-  const todayOrders = orders.filter(
-    o => new Date(o.createdTime).toDateString() === todayStr
-  ).length;
-  const todayOrderAmount = orders
-    .filter(o => new Date(o.createdTime).toDateString() === todayStr)
-    .reduce((s, o) => s + o.usdAmount, 0);
-  const orderAmount = orders.reduce((s, o) => s + o.usdAmount, 0);
-  updateUser(username, { orders, totalOrders, todayOrders, todayOrderAmount, orderAmount });
+  const newBalance = Math.max(0, (user.balance || 0) - order.usdAmount);
+  updateUser(username, { orders, balance: newBalance });
+  return { success: true };
 }
 
 /**
- * Call this after a referred user completes an order.
- * Only applies commission for the first 10 deals.
+ * User cancels a "waiting" order — refunds amount back to balance.
+ */
+export function cancelOrder(username: string, orderId: string) {
+  const user = getUser(username);
+  if (!user) return;
+  const orders = [...(user.orders || [])] as OrderRecord[];
+  const oIdx = orders.findIndex(o => o.id === orderId);
+  if (oIdx === -1 || orders[oIdx].status !== "waiting") return;
+
+  const refund = orders[oIdx].usdAmount;
+  orders[oIdx].status = "cancelled";
+  const newBalance = (user.balance || 0) + refund;
+  updateUser(username, { orders, balance: newBalance });
+}
+
+/**
+ * User confirms a "paid" order.
+ * Updates stats based on confirmed orders only, then applies referral commission.
+ */
+export function confirmOrder(username: string, orderId: string) {
+  const user = getUser(username);
+  if (!user) return;
+  const orders = [...(user.orders || [])] as OrderRecord[];
+  const oIdx = orders.findIndex(o => o.id === orderId);
+  if (oIdx === -1 || orders[oIdx].status !== "paid") return;
+
+  const now = new Date().toISOString();
+  orders[oIdx].status = "confirmed";
+  orders[oIdx].confirmedTime = now;
+
+  const confirmed = orders.filter(o => o.status === "confirmed");
+  const todayStr = new Date().toDateString();
+  const todayConfirmed = confirmed.filter(
+    o => new Date(o.confirmedTime || o.createdTime).toDateString() === todayStr
+  );
+
+  updateUser(username, {
+    orders,
+    totalOrders: confirmed.length,
+    todayOrders: todayConfirmed.length,
+    orderAmount: confirmed.reduce((s, o) => s + o.usdAmount, 0),
+    todayOrderAmount: todayConfirmed.reduce((s, o) => s + o.usdAmount, 0),
+  });
+
+  applyReferralCommission(username, orders[oIdx].usdAmount);
+}
+
+/**
+ * Apply referral commission to the referrer after a referred user confirms an order.
+ * Only applies for first 10 confirmed orders.
+ * Commission = 0.05% of order amount.
  */
 export function applyReferralCommission(
   referredUsername: string,
@@ -216,8 +274,10 @@ export function applyReferralCommission(
   const referredUser = users.find((u) => u.username === referredUsername);
   if (!referredUser || !referredUser.referredBy) return;
 
-  // Only first 10 deals
-  if (referredUser.totalOrders > 10) return;
+  // Count confirmed orders for this user — commission only on first 10
+  const confirmedCount = ((referredUser.orders || []) as OrderRecord[])
+    .filter(o => o.status === "confirmed").length;
+  if (confirmedCount > 10) return;
 
   const referrerIdx = users.findIndex(
     (u) => u.referralCode === referredUser.referredBy

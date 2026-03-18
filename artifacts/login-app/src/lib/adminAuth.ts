@@ -1,4 +1,4 @@
-import type { UserAccount, TransactionRecord } from "./auth";
+import type { UserAccount, TransactionRecord, OrderStatus } from "./auth";
 
 export const ADMIN_USERNAME = "kiranmishra6969";
 const ADMIN_PASSWORD = "kiran9984930";
@@ -174,8 +174,10 @@ export interface OrderRecord {
   usdAmount: number;
   inrAmount: number;
   fundingType: string;
-  status: "pending" | "approved" | "cancelled" | "rejected";
+  fundingRate?: number;
+  status: OrderStatus;
   createdTime: string;
+  confirmedTime?: string;
 }
 
 export function getAllOrders(): OrderRecord[] {
@@ -190,10 +192,24 @@ export function getAllOrders(): OrderRecord[] {
   );
 }
 
+// Admin marks an order as "paid" — user then sees a Confirm button
+export function markOrderPaid(username: string, orderId: string) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.username === username);
+  if (idx === -1) return;
+  const orders = (users[idx].orders || []) as OrderRecord[];
+  const oIdx = orders.findIndex(o => o.id === orderId);
+  if (oIdx === -1) return;
+  orders[oIdx].status = "paid";
+  users[idx].orders = orders;
+  saveUsers(users);
+  logAdminAction("MARK_PAID", `Marked order ${orderId} as paid (${username})`);
+}
+
 export function updateOrderStatus(
   username: string,
   orderId: string,
-  status: OrderRecord["status"]
+  status: OrderStatus
 ) {
   const users = getUsers();
   const idx = users.findIndex(u => u.username === username);
