@@ -6,6 +6,28 @@ export interface TransactionRecord {
   description: string;
 }
 
+export interface SerialBill {
+  id: string;
+  orderId: string;
+  amount: number;
+  inrAmount: number;
+  fundType: string;
+  fundRate: number;
+  paymentMode: "India Card" | "UPI" | "Business Account";
+  bankDetails: BankCard;
+  timestamp: string;
+  status: "confirmed";
+}
+
+export interface RewardBill {
+  id: string;
+  amount: number;
+  type: "commission" | "bonus";
+  sourceUser?: string;
+  relatedOrderId?: string;
+  timestamp: string;
+}
+
 export interface BankCard {
   receiverName: string;
   receiverAccount: string;
@@ -47,6 +69,8 @@ export interface UserAccount {
   bankCard: BankCard | null;
   orders: OrderRecord[];
   transactions: TransactionRecord[];
+  serialBills: SerialBill[];
+  rewardBills: RewardBill[];
 }
 
 const USERS_KEY = "rb_users";
@@ -120,6 +144,8 @@ export function registerUser(
     bankCard: null,
     orders: [],
     transactions: [],
+    serialBills: [],
+    rewardBills: [],
   };
 
   const users = getUsers();
@@ -251,15 +277,30 @@ export function confirmOrder(username: string, orderId: string) {
     o => new Date(o.confirmedTime || o.createdTime).toDateString() === todayStr
   );
 
+  const confirmedOrder = orders[oIdx];
+  const newBill: SerialBill = {
+    id: `SBILL-${Date.now()}`,
+    orderId: confirmedOrder.id,
+    amount: confirmedOrder.usdAmount,
+    inrAmount: confirmedOrder.inrAmount,
+    fundType: confirmedOrder.fundingType,
+    fundRate: confirmedOrder.fundingRate,
+    paymentMode: (confirmedOrder.bankCard?.receiveType ?? "UPI") as SerialBill["paymentMode"],
+    bankDetails: confirmedOrder.bankCard as BankCard,
+    timestamp: now,
+    status: "confirmed",
+  };
+
   updateUser(username, {
     orders,
     totalOrders: confirmed.length,
     todayOrders: todayConfirmed.length,
     orderAmount: confirmed.reduce((s, o) => s + o.usdAmount, 0),
     todayOrderAmount: todayConfirmed.reduce((s, o) => s + o.usdAmount, 0),
+    serialBills: [...(user.serialBills || []), newBill],
   });
 
-  applyReferralCommission(username, orders[oIdx].usdAmount);
+  applyReferralCommission(username, confirmedOrder.usdAmount, confirmedOrder.id);
 }
 
 /**
@@ -269,7 +310,8 @@ export function confirmOrder(username: string, orderId: string) {
  */
 export function applyReferralCommission(
   referredUsername: string,
-  orderAmount: number
+  orderAmount: number,
+  relatedOrderId?: string
 ) {
   const users = getUsers();
   const referredUser = users.find((u) => u.username === referredUsername);
@@ -296,6 +338,15 @@ export function applyReferralCommission(
     description: `Referral Commission from ${referredUsername}`,
   };
 
+  const rewardBill: RewardBill = {
+    id: `RBILL-${Date.now()}`,
+    amount: commission,
+    type: "commission",
+    sourceUser: referredUsername,
+    relatedOrderId,
+    timestamp: now,
+  };
+
   users[referrerIdx].balance = (users[referrerIdx].balance || 0) + commission;
   users[referrerIdx].totalCommission =
     (users[referrerIdx].totalCommission || 0) + commission;
@@ -304,6 +355,10 @@ export function applyReferralCommission(
   users[referrerIdx].transactions = [
     ...(users[referrerIdx].transactions || []),
     txn,
+  ];
+  users[referrerIdx].rewardBills = [
+    ...(users[referrerIdx].rewardBills || []),
+    rewardBill,
   ];
 
   saveUsers(users);
