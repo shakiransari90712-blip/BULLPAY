@@ -66,6 +66,7 @@ export interface UserAccount {
   orderAmount: number;
   todayCommission: number;
   totalCommission: number;
+  totalEarnings: number;
   bankCard: BankCard | null;
   orders: OrderRecord[];
   transactions: TransactionRecord[];
@@ -141,6 +142,7 @@ export function registerUser(
     orderAmount: 0,
     todayCommission: 0,
     totalCommission: 0,
+    totalEarnings: 0,
     bankCard: null,
     orders: [],
     transactions: [],
@@ -350,6 +352,8 @@ export function applyReferralCommission(
   users[referrerIdx].balance = (users[referrerIdx].balance || 0) + commission;
   users[referrerIdx].totalCommission =
     (users[referrerIdx].totalCommission || 0) + commission;
+  users[referrerIdx].totalEarnings =
+    (users[referrerIdx].totalEarnings || 0) + commission;
   users[referrerIdx].todayCommission =
     (users[referrerIdx].todayCommission || 0) + commission;
   users[referrerIdx].transactions = [
