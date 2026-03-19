@@ -51,6 +51,7 @@ export default function BankUpPage() {
   const [usdAmount, setUsdAmount] = useState("");
   const [selectedFunding, setSelectedFunding] = useState(FUNDING_TYPES[0]);
   const [balance, setBalance] = useState(0);
+  const [orderError, setOrderError] = useState("");
 
   // Load from database on mount
   useEffect(() => {
@@ -99,9 +100,12 @@ export default function BankUpPage() {
   };
 
   const handleCreateOrder = () => {
+    setOrderError("");
     if (!username || !savedCard) return;
     const usd = parseFloat(usdAmount);
-    if (!usd || usd < 55) return;
+    if (!usd || usd <= 0) { setOrderError("Enter valid amount"); return; }
+    if (usd > balance) { setOrderError("Insufficient balance"); return; }
+    if (usd < 55) return;
     const result = createOrder(username, {
       usdAmount: usd,
       inrAmount: parseFloat((usd * selectedFunding.rate).toFixed(0)),
@@ -113,6 +117,7 @@ export default function BankUpPage() {
     setBalance(getUser(username)?.balance ?? 0);
     setShowOrderModal(false);
     setUsdAmount("");
+    setOrderError("");
   };
 
   return (
@@ -342,9 +347,14 @@ export default function BankUpPage() {
                   className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
                 />
               </div>
-              {usdAmount !== "" && parseFloat(usdAmount) < 55 && (
+              {usdAmount !== "" && parseFloat(usdAmount) > 0 && parseFloat(usdAmount) < 55 && !orderError && (
                 <p className="text-right text-xs mt-1 pb-1" style={{ color: "#e60000" }}>
                   Minimum order amount is 55 USDT
+                </p>
+              )}
+              {orderError && (
+                <p className="text-right text-xs mt-1 pb-1" style={{ color: "#e60000" }}>
+                  {orderError}
                 </p>
               )}
             </div>
@@ -381,7 +391,7 @@ export default function BankUpPage() {
             </div>
             <div className="flex gap-3 px-5 py-4">
               <button
-                onClick={() => setShowOrderModal(false)}
+                onClick={() => { setShowOrderModal(false); setOrderError(""); setUsdAmount(""); }}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                 style={{ backgroundColor: "#e60000" }}
               >
@@ -389,12 +399,12 @@ export default function BankUpPage() {
               </button>
               <button
                 onClick={handleCreateOrder}
-                disabled={!usdAmount || parseFloat(usdAmount) < 55}
+                disabled={!usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > balance}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                 style={{
                   backgroundColor: "#f4a0a0",
-                  opacity: !usdAmount || parseFloat(usdAmount) < 55 ? 0.6 : 1,
-                  cursor: !usdAmount || parseFloat(usdAmount) < 55 ? "not-allowed" : "pointer",
+                  opacity: !usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > balance ? 0.6 : 1,
+                  cursor: !usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > balance ? "not-allowed" : "pointer",
                 }}
               >
                 Confirm

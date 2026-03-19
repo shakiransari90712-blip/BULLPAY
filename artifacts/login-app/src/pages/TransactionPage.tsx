@@ -25,6 +25,7 @@ export default function TransactionPage() {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [usdAmount, setUsdAmount] = useState("");
   const [selectedFunding, setSelectedFunding] = useState(FUNDING_TYPES[0]);
+  const [orderError, setOrderError] = useState("");
 
   // Load bank card + user stats from database
   const [userData, setUserData] = useState(() => getUser(username));
@@ -46,8 +47,13 @@ export default function TransactionPage() {
   };
 
   const handleCreateOrder = () => {
+    setOrderError("");
     const usd = parseFloat(usdAmount);
-    if (!usd || usd < 55 || !savedCard) return;
+    if (!usd || usd <= 0) { setOrderError("Enter valid amount"); return; }
+    const balance = u?.balance ?? 0;
+    if (usd > balance) { setOrderError("Insufficient balance"); return; }
+    if (usd < 55) return;
+    if (!savedCard) return;
     const result = createOrder(username, {
       usdAmount: usd,
       inrAmount: parseFloat((usd * selectedFunding.rate).toFixed(0)),
@@ -59,6 +65,7 @@ export default function TransactionPage() {
     refresh();
     setShowOrderModal(false);
     setUsdAmount("");
+    setOrderError("");
   };
 
   const u = userData;
@@ -222,9 +229,14 @@ export default function TransactionPage() {
                   className="flex-1 text-sm text-gray-700 placeholder-gray-300 outline-none text-right bg-transparent"
                 />
               </div>
-              {usdAmount !== "" && parseFloat(usdAmount) < 55 && (
+              {usdAmount !== "" && parseFloat(usdAmount) > 0 && parseFloat(usdAmount) < 55 && !orderError && (
                 <p className="text-right text-xs mt-1 pb-1" style={{ color: "#e60000" }}>
                   Minimum order amount is 55 USDT
+                </p>
+              )}
+              {orderError && (
+                <p className="text-right text-xs mt-1 pb-1" style={{ color: "#e60000" }}>
+                  {orderError}
                 </p>
               )}
             </div>
@@ -261,7 +273,7 @@ export default function TransactionPage() {
             </div>
             <div className="flex gap-3 px-5 py-4">
               <button
-                onClick={() => setShowOrderModal(false)}
+                onClick={() => { setShowOrderModal(false); setOrderError(""); setUsdAmount(""); }}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                 style={{ backgroundColor: "#e60000" }}
               >
@@ -269,12 +281,12 @@ export default function TransactionPage() {
               </button>
               <button
                 onClick={handleCreateOrder}
-                disabled={!usdAmount || parseFloat(usdAmount) < 55}
+                disabled={!usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > (u?.balance ?? 0)}
                 className="flex-1 py-3 rounded-lg text-white text-sm font-semibold"
                 style={{
                   backgroundColor: "#f4a0a0",
-                  opacity: !usdAmount || parseFloat(usdAmount) < 55 ? 0.6 : 1,
-                  cursor: !usdAmount || parseFloat(usdAmount) < 55 ? "not-allowed" : "pointer",
+                  opacity: !usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > (u?.balance ?? 0) ? 0.6 : 1,
+                  cursor: !usdAmount || parseFloat(usdAmount) < 55 || parseFloat(usdAmount) > (u?.balance ?? 0) ? "not-allowed" : "pointer",
                 }}
               >
                 Confirm
