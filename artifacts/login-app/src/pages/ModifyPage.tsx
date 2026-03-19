@@ -1,14 +1,45 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
+import { getSession, getUser, updateUser, clearSession } from "@/lib/auth";
 
 export default function ModifyPage() {
   const [, setLocation] = useLocation();
   const [show, setShow] = useState({ old: false, new: false, confirm: false });
   const [vals, setVals] = useState({ old: "", new: "", confirm: "" });
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const toggle = (field: "old" | "new" | "confirm") =>
     setShow((s) => ({ ...s, [field]: !s[field] }));
+
+  const handleConfirm = () => {
+    setError("");
+    const username = getSession();
+    if (!username) return;
+    const user = getUser(username);
+    if (!user) return;
+
+    if (vals.old !== user.password) {
+      setError("Incorrect old password");
+      return;
+    }
+    if (vals.new.length < 6) {
+      setError("New password must be at least 6 characters");
+      return;
+    }
+    if (vals.new !== vals.confirm) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    updateUser(username, { password: vals.new });
+    setSuccess(true);
+    setTimeout(() => {
+      clearSession();
+      setLocation("/");
+    }, 1800);
+  };
 
   return (
     <div className="min-h-screen w-full flex flex-col" style={{ backgroundColor: "#f5f5f5" }}>
@@ -90,10 +121,24 @@ export default function ModifyPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="mx-4 mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
+          <p className="text-sm text-red-600 font-medium">{error}</p>
+        </div>
+      )}
+
+      {success && (
+        <div className="mx-4 mt-4 px-4 py-3 rounded-xl bg-green-50 border border-green-200">
+          <p className="text-sm text-green-700 font-semibold">Password updated successfully. Redirecting…</p>
+        </div>
+      )}
+
       <div className="px-4 mt-6">
         <button
+          onClick={handleConfirm}
+          disabled={success}
           className="w-full py-4 rounded-2xl text-white font-semibold text-base"
-          style={{ backgroundColor: "#e60000" }}
+          style={{ backgroundColor: success ? "#9ca3af" : "#e60000" }}
         >
           Confirm Change
         </button>
