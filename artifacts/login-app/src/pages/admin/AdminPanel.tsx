@@ -665,9 +665,51 @@ function ActivitySection() {
     u => (u.activity?.selfValidOrders ?? 0) >= 2 && (u.activity?.validReferrals ?? 0) >= 2
   );
 
+  const claimedUsers = users.filter(
+    u => u.activity?.progressLevel === "complete" && u.activity?.rewardClaimed === true
+  );
+
   return (
     <div>
-      <h2 className="text-base font-bold text-gray-800 mb-1">Activity Management</h2>
+      <h2 className="text-base font-bold text-gray-800 mb-3">Activity Management</h2>
+
+      {/* Claimed Reward Users */}
+      {claimedUsers.length > 0 && (
+        <div className="rounded-xl mb-4 overflow-hidden" style={{ border: "1.5px solid #7c3aed" }}>
+          <div
+            className="px-4 py-2 flex items-center gap-2"
+            style={{ backgroundColor: "#7c3aed" }}
+          >
+            <span className="text-white text-xs font-bold uppercase tracking-wide">
+              Reward Claimed — {claimedUsers.length} user(s)
+            </span>
+          </div>
+          {claimedUsers.map((u, i) => (
+            <div
+              key={u.username}
+              className="flex items-center justify-between px-4 py-3 bg-white"
+              style={{ borderTop: i > 0 ? "1px solid #f3f4f6" : "none" }}
+            >
+              <div>
+                <p className="text-sm font-semibold text-gray-800">{u.username}</p>
+                <p className="text-xs text-gray-400">
+                  Orders: {u.activity?.selfValidOrders ?? 0}/2 &nbsp;·&nbsp;
+                  Referrals: {u.activity?.validReferrals ?? 0}/2
+                </p>
+              </div>
+              <div className="text-right">
+                <span
+                  className="text-xs font-bold px-2 py-1 rounded-full"
+                  style={{ backgroundColor: "#f3e8ff", color: "#7c3aed" }}
+                >
+                  +$30.00 paid
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {qualifiers.length > 0 && (
         <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2 mb-3">
           <p className="text-xs font-semibold text-green-700">
